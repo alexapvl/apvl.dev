@@ -44,6 +44,7 @@ const { title, description, image, noindex, jsonLd } = Astro.props;
   import { initTheme } from "../scripts/theme";
   import { initKeybinds } from "../scripts/keybinds";
   import { initOverlayScrollbar } from "../scripts/overlay-scrollbar";
+  import { initCoverPreload } from "../scripts/cover-preload";
 
   // Check if device is mobile/touch-only
   function isMobileDevice(): boolean {
@@ -79,6 +80,7 @@ const { title, description, image, noindex, jsonLd } = Astro.props;
 
   // Run on initial load
   setup();
+  initCoverPreload();
 
   // Run on View Transitions navigation
   document.addEventListener("astro:page-load", setup);
