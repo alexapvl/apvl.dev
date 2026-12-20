@@ -2,7 +2,12 @@
 
 ---
 
-<div id="noise-background" class="noise-background" transition:persist></div>
+<div
+  id="noise-background"
+  class="noise-background"
+  transition:persist="noise-background"
+>
+</div>
 
 <style>
   .noise-background {
@@ -35,17 +40,20 @@
     const container = document.getElementById("noise-background");
     if (!container) return;
 
-    // Reuse existing background instance if available (View Transitions persist)
+    // The container persists across View Transitions with its canvas inside,
+    // so keep the running instance. Rebuilding it on every navigation tears
+    // down the WebGL context and shows a blank frame.
     let background = window.__noiseBackgroundInstance;
-    background?.destroy();
+    if (!background || !container.querySelector("canvas")) {
+      background?.destroy();
+      background = initNoiseBackground(container);
+      window.__noiseBackgroundInstance = background;
 
-    background = initNoiseBackground(container);
-    window.__noiseBackgroundInstance = background;
-
-    // Connect audio callback to background
-    musicPlayer.connectAudioCallback((level, bass) => {
-      background!.setAudioLevels(level, bass);
-    });
+      // Connect audio callback to background
+      musicPlayer.connectAudioCallback((level, bass) => {
+        window.__noiseBackgroundInstance?.setAudioLevels(level, bass);
+      });
+    }
 
     // Expose simple player interface for keybinds
     (window as any).musicPlayer = {
