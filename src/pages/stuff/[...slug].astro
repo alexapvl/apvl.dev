@@ -264,7 +264,9 @@ const NEAR = 2;
     .stage {
       --stage-width: 82vw;
       --stage-gap: var(--space-md);
-      padding-top: 10vh;
+      /* Always start below the menu button (48px tall, --space-lg from the
+         top), however short the screen is */
+      padding-top: max(10vh, calc(var(--space-lg) + 48px + var(--space-md)));
     }
 
     .project-page {
