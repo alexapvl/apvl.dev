@@ -1,24 +1,36 @@
 ---
-import { getCollection, type CollectionEntry } from "astro:content";
+import type { CollectionEntry } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import ProjectCover from "../../components/ProjectCover.astro";
 import ProjectStatus from "../../components/ProjectStatus.astro";
 import { projectMeta } from "../../data/project-meta";
+import { getProjects } from "../../utils/projects";
 import "../../styles/prose.css";
 
 export async function getStaticPaths() {
-  const projects = await getCollection("stuff");
+  const projects = await getProjects();
   return projects.map((project) => ({
     params: { slug: project.slug },
-    props: project,
+    props: { project },
   }));
 }
 
-type Props = CollectionEntry<"stuff">;
+interface Props {
+  project: CollectionEntry<"stuff">;
+}
 
-const project = Astro.props;
+const { project } = Astro.props;
 const { Content } = await project.render();
 const year = project.data.pubDate.getFullYear();
 const repoMeta = projectMeta[project.slug];
+
+// Same order as /stuff, so the strip reads like the grid laid out in a row
+const projects = await getProjects();
+const activeIndex = projects.findIndex((p) => p.slug === project.slug);
+
+const COVER_SIZES = "(max-width: 640px) 82vw, 650px";
+// Covers this close to the current one load straight away
+const NEAR = 2;
 ---
 
 <BaseLayout
@@ -26,7 +38,40 @@ const repoMeta = projectMeta[project.slug];
   description={project.data.description}
   image={project.data.cover?.src}
 >
-  <article class="page">
+  <nav
+    class="stage"
+    aria-label="projects"
+    data-stage
+    style={`--active:${activeIndex}`}
+    transition:persist="project-stage"
+  >
+    <div class="stage-track">
+      {
+        projects.map((item, index) => (
+          <a
+            href={`/stuff/${item.slug}`}
+            class:list={["stage-item", { "is-active": index === activeIndex }]}
+            aria-label={item.data.title}
+            aria-current={index === activeIndex ? "page" : undefined}
+            data-stage-item
+            data-slug={item.slug}
+            data-near={Math.abs(index - activeIndex) <= NEAR ? "" : undefined}
+            draggable="false"
+          >
+            <ProjectCover
+              slug={item.slug}
+              title={item.data.title}
+              cover={item.data.cover}
+              sizes={COVER_SIZES}
+              eager={Math.abs(index - activeIndex) <= NEAR}
+            />
+          </a>
+        ))
+      }
+    </div>
+  </nav>
+
+  <article class="page project-page" data-project-slug={project.slug}>
     <header class="page-header">
       <div class="project-title-row">
         <h1 class="page-title project-title">
@@ -135,12 +180,6 @@ const repoMeta = projectMeta[project.slug];
       />
     </header>
 
-    {
-      project.data.cover && (
-        <img src={project.data.cover.src} alt="" class="cover-image" />
-      )
-    }
-
     <div class="prose">
       <Content />
     </div>
@@ -155,16 +194,86 @@ const repoMeta = projectMeta[project.slug];
 
 <script>
   import { initRelativeTimes } from "../../scripts/relative-time";
+  import { initProjectStage } from "../../scripts/project-stage";
 
   function setup() {
     initRelativeTimes();
   }
+
+  initProjectStage();
 
   setup();
   document.addEventListener("astro:page-load", setup);
 </script>
 
 <style>
+  /* The stage: every project's cover in one strip, the current one centred
+     at the reading width and the rest running off both edges. */
+  .stage {
+    /* Match the text column: .page is --max-width wide including its padding */
+    --stage-width: min(
+      calc(var(--max-width) - 2 * var(--space-lg)),
+      calc(100vw - 2 * var(--space-lg))
+    );
+    --stage-gap: var(--space-lg);
+    padding-top: 12vh;
+    overflow: hidden;
+    /* Sideways drags are ours (project-stage.ts); vertical ones still scroll */
+    touch-action: pan-y;
+  }
+
+  .stage-track {
+    display: flex;
+    gap: var(--stage-gap);
+    /* Start with the first cover centred, then shift by whole covers.
+       While it is moving, project-stage.ts sets --stage-x in px instead. */
+    padding-inline: calc(50% - var(--stage-width) / 2);
+    transform: translateX(
+      var(
+        --stage-x,
+        calc(var(--active) * -1 * (var(--stage-width) + var(--stage-gap)))
+      )
+    );
+    will-change: transform;
+  }
+
+  .stage-item {
+    --cover-opacity: 0.4;
+    flex: 0 0 var(--stage-width);
+    -webkit-user-drag: none;
+  }
+
+  /* The frame and the dimming are set on the cover itself, not on the slot
+     around it, so they travel with the picture when a cover flies in from the
+     grid: side covers dim on the way instead of after they land. */
+  .stage-item :global(.project-cover) {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    opacity: var(--cover-opacity);
+  }
+
+  .stage-item.is-active {
+    --cover-opacity: 1;
+  }
+
+  .project-page {
+    padding-top: calc(var(--space-2xl) + var(--space-xl));
+  }
+
+  @media (max-width: 640px) {
+    .stage {
+      --stage-width: 82vw;
+      --stage-gap: var(--space-md);
+      /* Always start below the menu button (48px tall, --space-lg from the
+         top), however short the screen is */
+      padding-top: max(10vh, calc(var(--space-lg) + 48px + var(--space-md)));
+    }
+
+    .project-page {
+      padding-top: calc(var(--space-xl) + var(--space-xl));
+    }
+  }
+
   .project-title-row {
     display: flex;
     justify-content: space-between;
@@ -269,13 +378,6 @@ const repoMeta = projectMeta[project.slug];
     color: var(--color-accent);
   }
 
-  .cover-image {
-    width: 100%;
-    border-radius: var(--radius-lg);
-    margin-bottom: var(--space-2xl);
-    border: 1px solid var(--color-border);
-  }
-
   .project-footer {
     margin-top: var(--space-3xl);
     padding-top: var(--space-xl);
@@ -300,5 +402,30 @@ const repoMeta = projectMeta[project.slug];
 
   .back-link:hover {
     color: var(--color-accent);
+  }
+</style>
+
+<style is:global>
+  /* The strip is the same element on every project page and animates itself,
+     so the view transition shows it live instead of cross-fading snapshots. */
+  .stage {
+    view-transition-name: project-stage;
+  }
+
+  ::view-transition-group(project-stage) {
+    animation: none;
+  }
+
+  ::view-transition-old(project-stage) {
+    display: none;
+  }
+
+  ::view-transition-new(project-stage) {
+    animation: none;
+  }
+
+  /* Between two project pages the covers ride along with the strip */
+  .stage[data-sliding] .project-cover {
+    view-transition-name: none !important;
   }
 </style>

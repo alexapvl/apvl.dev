@@ -378,3 +378,77 @@ pre::-webkit-scrollbar-thumb:hover,
     display: none;
   }
 }
+
+/* Project cover zoom: opening a project grows its card's cover into the
+   project page while the other covers move to their places in the strip, and
+   closing sends them all back to the grid. */
+.project-cover {
+  view-transition-class: project-cover;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(.project-cover) {
+    animation-duration: 520ms !important;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1) !important;
+  }
+
+  /* Same picture at two sizes: blend straight across, without the dip to
+     transparent that a fade-out followed by a fade-in gives */
+  ::view-transition-old(.project-cover) {
+    height: 100%;
+    animation: cover-zoom-out 520ms linear both !important;
+  }
+
+  ::view-transition-new(.project-cover) {
+    height: 100%;
+    animation: cover-zoom-in 520ms linear both !important;
+  }
+
+  /* The page around them fades more gently while covers are moving */
+  html[data-cover-zoom]::view-transition-old(root) {
+    animation-duration: 260ms !important;
+  }
+
+  html[data-cover-zoom]::view-transition-new(root) {
+    animation-duration: 420ms !important;
+  }
+}
+
+/* Navigation stays on top of anything a view transition moves. Elements with
+   their own transition name are drawn above the page, so the nav needs one
+   too; it does not move, so it is shown as it is, without a cross-fade. */
+.nav-panel {
+  view-transition-name: nav-panel;
+}
+
+.hamburger-btn {
+  view-transition-name: nav-button;
+}
+
+::view-transition-group(nav-panel),
+::view-transition-group(nav-button) {
+  animation: none !important;
+  z-index: 1;
+}
+
+::view-transition-old(nav-panel),
+::view-transition-old(nav-button) {
+  display: none !important;
+}
+
+::view-transition-new(nav-panel),
+::view-transition-new(nav-button) {
+  animation: none !important;
+}
+
+@keyframes cover-zoom-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes cover-zoom-in {
+  from {
+    opacity: 0;
+  }
+}

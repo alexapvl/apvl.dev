@@ -1,23 +1,10 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import ProjectCard from "../../components/ProjectCard.astro";
-import { projectMeta } from "../../data/project-meta";
-import { getActivityTimestamp, PROJECT_ROLES } from "../../utils/project-status";
-import { getCollection } from "astro:content";
+import { PROJECT_ROLES } from "../../utils/project-status";
+import { getProjects } from "../../utils/projects";
 
-const projects = (await getCollection("stuff")).sort(
-  (a, b) =>
-    getActivityTimestamp(
-      b.data.pubDate,
-      b.data.lastTouched,
-      projectMeta[b.slug]
-    ) -
-    getActivityTimestamp(
-      a.data.pubDate,
-      a.data.lastTouched,
-      projectMeta[a.slug]
-    )
-);
+const projects = await getProjects();
 
 const rolesInUse = PROJECT_ROLES.filter((role) =>
   projects.some((project) => project.data.role === role)
@@ -29,7 +16,7 @@ const rolesInUse = PROJECT_ROLES.filter((role) =>
   description="Projects and software I've built or contributed to building."
 >
   <section
-    class="page"
+    class="page stuff-page"
     data-stuff-filters
     data-stuff-roles={rolesInUse.join(",")}
   >
@@ -84,12 +71,8 @@ const rolesInUse = PROJECT_ROLES.filter((role) =>
                   <ProjectCard
                     title={project.data.title}
                     description={project.data.description}
-                    tech={project.data.tech}
-                    github={project.data.github}
                     slug={project.slug}
-                    role={project.data.role}
-                    lastTouched={project.data.lastTouched}
-                    repoMeta={projectMeta[project.slug]}
+                    cover={project.data.cover}
                   />
                 </div>
               ))
@@ -107,12 +90,14 @@ const rolesInUse = PROJECT_ROLES.filter((role) =>
 
 <script>
   import { initStuffFilters } from "../../scripts/stuff-filters";
-  import { initRelativeTimes } from "../../scripts/relative-time";
+  import { initProjectStage } from "../../scripts/project-stage";
 
   function setup() {
     initStuffFilters();
-    initRelativeTimes();
   }
+
+  // Needed here too: it picks which card's cover grows into the project page
+  initProjectStage();
 
   setup();
   document.addEventListener("astro:page-load", setup);
@@ -168,10 +153,48 @@ const rolesInUse = PROJECT_ROLES.filter((role) =>
     margin-bottom: var(--space-2xl);
   }
 
+  /* The one page wider than the reading column, so cards can sit three across */
+  .stuff-page {
+    max-width: 62rem;
+  }
+
   .stuff-grid {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-lg);
+  }
+
+  @media (max-width: 900px) {
+    .stuff-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Mobile: one row you swipe through, snapping card by card */
+  @media (max-width: 640px) {
+    .stuff-grid {
+      display: flex;
+      gap: var(--space-md);
+      margin-inline: calc(-1 * var(--space-md));
+      padding-inline: var(--space-md);
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--space-md);
+      scrollbar-width: none;
+    }
+
+    .stuff-grid::-webkit-scrollbar {
+      display: none;
+    }
+
+    .stuff-item {
+      flex: 0 0 82%;
+      scroll-snap-align: start;
+    }
+
+    .stuff-item[hidden] {
+      display: none;
+    }
   }
 
   .stuff-empty {

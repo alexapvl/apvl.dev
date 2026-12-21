@@ -131,6 +131,19 @@ export function initKeybinds() {
         go("/");
         break;
 
+      // On a project page: step to the neighbouring project, or back out
+      case "arrowleft":
+        (window as any).stepProject?.(-1);
+        break;
+
+      case "arrowright":
+        (window as any).stepProject?.(1);
+        break;
+
+      case "escape":
+        if (document.querySelector("[data-stage]")) go("/stuff");
+        break;
+
       case "backspace":
         e.preventDefault();
         history.back();
