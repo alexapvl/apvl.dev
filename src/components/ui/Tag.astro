@@ -9,10 +9,7 @@ interface Props {
 
 const { tone = "muted", size = "xs" } = Astro.props;
 ---
-
-<span class:list={["tag", `tag-${tone}`, `tag-${size}`]}><slot /></span>
-
-<style>
+<span class:list={["tag", `tag-${tone}`, `tag-${size}`]}><slot /></span><style>
   .tag {
     border-radius: var(--radius-full);
   }
