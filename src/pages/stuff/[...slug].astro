@@ -31,6 +31,7 @@ const activeIndex = projects.findIndex((p) => p.slug === project.slug);
 const COVER_SIZES = "(max-width: 640px) 82vw, 650px";
 // Covers this close to the current one load straight away
 const NEAR = 2;
+import Tag from "../../components/ui/Tag.astro";
 ---
 
 <BaseLayout
@@ -98,7 +99,7 @@ const NEAR = 2;
       </p>
 
       <div class="project-tech">
-        {project.data.tech.map((t) => <span class="tech-pill">{t}</span>)}
+        {project.data.tech.map((t) => <Tag tone="accent" size="md">{t}</Tag>)}
       </div>
 
       {
@@ -339,14 +340,6 @@ const NEAR = 2;
     flex-wrap: wrap;
     gap: var(--space-sm);
     margin-bottom: var(--space-md);
-  }
-
-  .tech-pill {
-    font-size: var(--font-size-sm);
-    color: var(--color-accent);
-    background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
-    padding: var(--space-xs) var(--space-md);
-    border-radius: var(--radius-full);
   }
 
   .project-collaborators {

@@ -50,6 +50,7 @@ const jsonLd = {
     ? { image: new URL(cover, Astro.site).href }
     : {}),
 };
+import Tag from "../components/ui/Tag.astro";
 ---
 
 <BaseLayout
@@ -82,7 +83,7 @@ const jsonLd = {
         tags && tags.length > 0 && (
           <div class="post-tags">
             {tags.map((tag) => (
-              <span class="tag">{tag}</span>
+              <Tag tone="accent" size="sm">{tag}</Tag>
             ))}
           </div>
         )
@@ -121,14 +122,6 @@ const jsonLd = {
     flex-wrap: wrap;
     gap: var(--space-sm);
     margin-top: var(--space-md);
-  }
-
-  .tag {
-    font-size: var(--font-size-xs);
-    color: var(--color-accent);
-    background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
-    padding: var(--space-xs) var(--space-sm);
-    border-radius: var(--radius-full);
   }
 
   .cover-image {

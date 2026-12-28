@@ -1,0 +1,47 @@
+---
+// Thought posts on a month timeline. Used by /thoughts (every month shown)
+// and the home page (only the months that have a post).
+import type { CollectionEntry } from "astro:content";
+import Timeline from "./ui/Timeline.astro";
+import TimelineGroup from "./ui/TimelineGroup.astro";
+import TimelineItem from "./ui/TimelineItem.astro";
+import Tag from "./ui/Tag.astro";
+import { groupByMonth } from "../utils/timeline";
+
+interface Props {
+  posts: CollectionEntry<"thoughts">[];
+  /** Show the months without posts as ticks on the rail */
+  includeEmpty?: boolean;
+}
+
+const { posts, includeEmpty = true } = Astro.props;
+
+const months = groupByMonth(posts, (post) => post.data.pubDate, {
+  includeEmpty,
+});
+const day = (date: Date) => String(date.getUTCDate()).padStart(2, "0");
+---
+
+<Timeline>
+  {
+    months.map((month) => (
+      <TimelineGroup
+        label={month.label}
+        heading={month.year}
+        empty={month.items.length === 0}
+      >
+        {month.items.map((post) => (
+          <TimelineItem
+            href={`/thoughts/${post.slug}`}
+            title={post.data.title}
+            description={post.data.description}
+            marker={day(post.data.pubDate)}
+            datetime={post.data.pubDate.toISOString()}
+          >
+            {post.data.tags?.map((tag) => <Tag>{tag}</Tag>)}
+          </TimelineItem>
+        ))}
+      </TimelineGroup>
+    ))
+  }
+</Timeline>

@@ -1,0 +1,46 @@
+---
+// Heading for a section of a page, with an optional link on the right
+// ("stuff" ... "all stuff").
+import TextLink from "./TextLink.astro";
+
+interface Props {
+  title: string;
+  /** id for the heading, for aria-labelledby on the section */
+  id?: string;
+  href?: string;
+  linkLabel?: string;
+}
+
+const { title, id, href, linkLabel } = Astro.props;
+---
+
+<header class="section-header">
+  <h2 class="section-title" id={id}>{title}</h2>
+  {
+    href && linkLabel && (
+      <TextLink href={href} tone="secondary" class="section-more">
+        {linkLabel}
+      </TextLink>
+    )
+  }
+</header>
+
+<style>
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-md);
+    margin-bottom: var(--space-lg);
+  }
+
+  .section-title {
+    font-size: var(--font-size-xl);
+    font-weight: 700;
+    color: var(--color-text);
+  }
+
+  .section-header :global(.section-more) {
+    font-size: var(--font-size-sm);
+  }
+</style>

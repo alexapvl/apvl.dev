@@ -1,0 +1,44 @@
+---
+// A small pill label: post tags, project tech. `tone` picks the colour,
+// `size` the padding and text size.
+
+interface Props {
+  tone?: "muted" | "accent";
+  size?: "xs" | "sm" | "md";
+}
+
+const { tone = "muted", size = "xs" } = Astro.props;
+---
+
+<span class:list={["tag", `tag-${tone}`, `tag-${size}`]}><slot /></span>
+
+<style>
+  .tag {
+    border-radius: var(--radius-full);
+  }
+
+  .tag-muted {
+    color: var(--color-text-muted);
+    background-color: var(--color-bg-secondary);
+  }
+
+  .tag-accent {
+    color: var(--color-accent);
+    background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  }
+
+  .tag-xs {
+    font-size: var(--font-size-xs);
+    padding: 2px var(--space-sm);
+  }
+
+  .tag-sm {
+    font-size: var(--font-size-xs);
+    padding: var(--space-xs) var(--space-sm);
+  }
+
+  .tag-md {
+    font-size: var(--font-size-sm);
+    padding: var(--space-xs) var(--space-md);
+  }
+</style>
