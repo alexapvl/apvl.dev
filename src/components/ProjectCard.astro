@@ -48,15 +48,19 @@ const { title, description, slug, cover } = Astro.props;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     overflow: hidden;
-    transition: border-color var(--transition-fast);
-  }
-
-  .card-link:hover {
-    border-color: var(--color-accent);
   }
 
   .card-preview {
     border-bottom: 1px solid var(--color-border);
+  }
+
+  /* The cover carries its own rounded top corners instead of relying on the
+     card to clip them. While it flies back from a project page it is drawn
+     on its own, above the card, and would otherwise land with square corners
+     that snap round when the animation ends. */
+  .card-preview :global(.project-cover) {
+    border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0
+      0;
   }
 
   .card-body {

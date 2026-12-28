@@ -36,6 +36,10 @@
   --font-size-2xl: 1.5rem;
   --font-size-3xl: 2rem;
   --font-size-4xl: 2.5rem;
+  /* Display sizes: page titles and the name on the home page. Deliberately
+     far from body text, so every page has one clear first thing to read. */
+  --font-size-title: 2.75rem;
+  --font-size-display: 3.5rem;
 
   /* Line heights */
   --leading-tight: 1.25;
@@ -139,6 +143,13 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+}
+
+/* Stop the page at its ends: no rubber-band bounce past the top or bottom.
+   This also turns off pull-to-refresh on phones. */
+html,
+body {
+  overscroll-behavior-y: none;
 }
 
 html::-webkit-scrollbar,
@@ -284,6 +295,12 @@ pre::-webkit-scrollbar-thumb:hover,
   background: var(--color-text-secondary);
 }
 
+/* The width of the current page's content column. The footer follows it, so
+   its text starts on the same left edge as the page above it. */
+:root {
+  --frame-width: var(--max-width);
+}
+
 /* Page layout utilities */
 .page {
   max-width: var(--max-width);
@@ -304,10 +321,12 @@ pre::-webkit-scrollbar-thumb:hover,
 }
 
 .page-title {
-  font-size: var(--font-size-3xl);
+  font-size: var(--font-size-title);
   font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   color: var(--color-text);
-  margin-bottom: var(--space-sm);
+  margin-bottom: var(--space-md);
 }
 
 .page-description {
@@ -331,7 +350,7 @@ pre::-webkit-scrollbar-thumb:hover,
   }
 
   .page-title {
-    font-size: var(--font-size-2xl);
+    font-size: var(--font-size-3xl);
   }
 }
 
@@ -412,6 +431,14 @@ pre::-webkit-scrollbar-thumb:hover,
   html[data-cover-zoom]::view-transition-new(root) {
     animation-duration: 420ms !important;
   }
+
+  /* Closing: the grid's cards are part of the page, and each has a hole
+     where its cover will land. Hold the page back until the covers are
+     nearly home, so no empty card frames show ahead of their pictures. */
+  html[data-cover-zoom="close"]::view-transition-new(root) {
+    animation-delay: 220ms !important;
+    animation-duration: 300ms !important;
+  }
 }
 
 /* Navigation stays on top of anything a view transition moves. Elements with
@@ -423,6 +450,16 @@ pre::-webkit-scrollbar-thumb:hover,
 
 .hamburger-btn {
   view-transition-name: nav-button;
+}
+
+/* The navbar keeps its place above moving covers; it may shift sideways when
+   the page's column width changes, so its group keeps the default move. */
+.site-nav {
+  view-transition-name: site-nav;
+}
+
+::view-transition-group(site-nav) {
+  z-index: 1;
 }
 
 ::view-transition-group(nav-panel),

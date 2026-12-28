@@ -55,6 +55,7 @@ const NEAR = 2;
             aria-current={index === activeIndex ? "page" : undefined}
             data-stage-item
             data-slug={item.slug}
+            data-role={item.data.role}
             data-near={Math.abs(index - activeIndex) <= NEAR ? "" : undefined}
             draggable="false"
           >
@@ -220,6 +221,11 @@ const NEAR = 2;
     overflow: hidden;
     /* Sideways drags are ours (project-stage.ts); vertical ones still scroll */
     touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    /* A sideways scroll that ends here never turns into the browser's
+       swipe back/forward gesture */
+    overscroll-behavior-x: contain;
   }
 
   .stage-track {
@@ -310,8 +316,15 @@ const NEAR = 2;
     opacity: 0.55;
   }
 
+  /* A label beside the name, not part of it: it stays small while the
+     title is large, so name and role fit on one line */
+  .project-role,
+  .project-title-sep {
+    font-size: var(--font-size-xl);
+    letter-spacing: 0;
+  }
+
   .project-role {
-    font-size: inherit;
     font-weight: 400;
     color: var(--color-text-secondary);
   }

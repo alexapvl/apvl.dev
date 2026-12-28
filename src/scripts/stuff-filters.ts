@@ -6,6 +6,26 @@ function isStuffPage(pathname = window.location.pathname): boolean {
   return pathname.replace(/\/$/, "") === "/stuff";
 }
 
+const ROLE_KEY = "stuff-role";
+
+/** The filter last chosen on /stuff in this tab, or null for "all". */
+export function getRememberedRole(): string | null {
+  try {
+    return sessionStorage.getItem(ROLE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberRole(role: RoleFilter) {
+  try {
+    if (role === "all") sessionStorage.removeItem(ROLE_KEY);
+    else sessionStorage.setItem(ROLE_KEY, role);
+  } catch {
+    // Storage unavailable: the filter just won't survive opening a project
+  }
+}
+
 function getStuffPathname(): string {
   return window.location.pathname;
 }
@@ -68,7 +88,11 @@ function applyFilters(root: HTMLElement) {
     btn.setAttribute("aria-pressed", String(isActive));
   });
 
+  const current = root.querySelector<HTMLElement>("[data-stuff-current]");
+  if (current) current.textContent = role;
+
   updateUrl(role);
+  rememberRole(role);
 }
 
 function setupPopstateListener() {
@@ -91,8 +115,8 @@ export function initStuffFilters() {
   setupPopstateListener();
 
   root.addEventListener("click", (event) => {
-    const target = event.target;
-    if (!(target instanceof HTMLButtonElement)) return;
+    const target = (event.target as Element | null)?.closest("button");
+    if (!target) return;
 
     const nextRole = target.dataset.stuffRole as RoleFilter | undefined;
     if (!nextRole) return;

@@ -1,6 +1,7 @@
 import { navigate } from "astro:transitions/client";
 import { prefetch } from "astro:prefetch";
 import { createSwipeGestures } from "./swipe-gestures";
+import { getRememberedRole, initStuffFilters } from "./stuff-filters";
 
 // The project stage: one strip holding every project's cover, with the current
 // one centred. The strip element persists across project pages, so moving to
@@ -20,6 +21,10 @@ const TOUCH_DISTANCE = 60; // px dragged before a release moves on
 const WHEEL_DISTANCE = 90; // px scrolled before moving on
 const WHEEL_IDLE_MS = 140; // gap that ends a scroll gesture
 const EDGE_RESISTANCE = 0.25; // drag feel past the first or last project
+// px scrolled up at the top of the page to close. Kept small: a trackpad
+// scroll starts slowly, so a long distance makes the close feel late.
+const CLOSE_DISTANCE = 40;
+const CLOSE_IDLE_MS = 200; // gap that ends a vertical scroll gesture
 
 const SPRING_STIFFNESS = 210;
 const SPRING_DAMPING = 28; // close to critical: settles fast, no wobble
@@ -31,8 +36,14 @@ function getStage() {
   return document.querySelector<HTMLElement>("[data-stage]");
 }
 
-function getItems(stage: HTMLElement) {
+/** Every cover in the strip, including those the list's filter hides. */
+function getAllItems(stage: HTMLElement) {
   return [...stage.querySelectorAll<HTMLAnchorElement>("[data-stage-item]")];
+}
+
+/** The covers in the strip that are showing. Positions count these only. */
+function getItems(stage: HTMLElement) {
+  return getAllItems(stage).filter((item) => !item.hidden);
 }
 
 function getActive(stage: HTMLElement): number {
@@ -127,6 +138,9 @@ function animate(stage: HTMLElement) {
   }
 
   if (frame) return;
+  // Draw the starting position now. Otherwise the covers show their new
+  // resting brightness for one frame before the motion starts.
+  render(stage, x);
   lastTime = performance.now();
   frame = requestAnimationFrame(tick);
 }
@@ -223,11 +237,40 @@ function step(direction: 1 | -1): boolean {
   return stage ? goTo(getActive(stage) + direction) : false;
 }
 
+/** Show only the projects in the list's filter, so the strip is the same set
+    of projects as the grid it was opened from. The filter is ignored when the
+    given project is not part of it (a direct link, say): then all are shown. */
+function filterStage(stage: HTMLElement, slug: string) {
+  const all = getAllItems(stage);
+  const current = all.find((item) => item.dataset.slug === slug);
+  if (!current) return;
+
+  const remembered = getRememberedRole();
+  const role = remembered && current.dataset.role === remembered ? remembered : null;
+
+  let changed = false;
+  for (const item of all) {
+    const hide = role !== null && item.dataset.role !== role;
+    if (item.hidden !== hide) changed = true;
+    item.hidden = hide;
+  }
+  if (!changed) return;
+
+  // Positions shifted under the strip: place it straight on the project
+  // without sliding there
+  cancelAnimationFrame(frame);
+  frame = 0;
+  setActive(stage, getItems(stage).indexOf(current));
+  rest(stage);
+}
+
 /** Match the strip to the page that is showing (first load, back/forward). */
 function sync() {
   const stage = getStage();
   const slug = getPageSlug();
   if (!stage || !slug) return;
+
+  filterStage(stage, slug);
 
   const items = getItems(stage);
   const index = items.findIndex((item) => item.dataset.slug === slug);
@@ -239,10 +282,11 @@ function sync() {
     animate(stage);
   }
 
-  // Have the neighbours' pages ready before they are asked for
+  // Have the neighbours' pages, and the list, ready before they are asked for
   for (const neighbour of [items[index - 1], items[index + 1]]) {
     if (neighbour) prefetch(neighbour.href);
   }
+  prefetch(getListUrl());
 }
 
 /** A page has landed: either catch up with the strip, or follow the page. */
@@ -262,8 +306,28 @@ function onPageLoad() {
 
 // --- Returning to the grid -------------------------------------------------
 
+/** Where closing a project leads: the list, with the filter it was left in.
+    The filter is dropped when the project being closed is not part of it,
+    since its card would be hidden and its cover would have nowhere to land. */
+function getListUrl(): string {
+  const stage = getStage();
+  const role = getRememberedRole();
+  const current = stage ? getItems(stage)[getActive(stage)] : undefined;
+
+  if (!role || current?.dataset.role !== role) return "/stuff";
+  return `/stuff?role=${encodeURIComponent(role)}`;
+}
+
+/** Close the open project and go back to the list. False if none is open. */
+function close(): boolean {
+  if (!getStage()) return false;
+  navigate(getListUrl());
+  return true;
+}
+
 let lastSlug: string | null = null; // project the strip showed when leaving
-let zooming = false; // this navigation grows or shrinks a cover
+// Whether this navigation moves covers between the grid and the strip
+let zooming: "open" | "close" | null = null;
 
 function findCard(slug: string) {
   return [
@@ -306,6 +370,14 @@ function warmCovers() {
 }
 
 function setupClicks() {
+  // A mouse click should not leave a cover focused: the focus ring would
+  // then show up as soon as a key is pressed. Tab focus still works.
+  document.addEventListener("mousedown", (event) => {
+    if ((event.target as Element | null)?.closest("[data-stage-item]")) {
+      event.preventDefault();
+    }
+  });
+
   document.addEventListener("click", (event) => {
     const item = (event.target as Element | null)?.closest<HTMLAnchorElement>(
       "[data-stage-item]"
@@ -418,15 +490,9 @@ function setupWheel() {
       );
       if (!overCovers && !swipes.active) return;
 
-      const direction = event.deltaX > 0 ? 1 : -1;
-      const hasNeighbour = Boolean(
-        getItems(stage)[getActive(stage) + direction]
-      );
-
-      // Nothing that way and no gesture in progress: leave it to the browser,
-      // so its own back/forward swipe still works at the ends.
-      if (!swipes.active && !hasNeighbour) return;
-
+      // Always ours over the covers, even past the first or last project
+      // (where the strip just resists). Otherwise a browser with swipe
+      // navigation turned on would go back or forward in history mid-swipe.
       event.preventDefault();
       window.clearTimeout(idleTimer);
       idleTimer = window.setTimeout(endGesture, WHEEL_IDLE_MS);
@@ -446,19 +512,77 @@ function setupWheel() {
   );
 }
 
+/** Scrolling up while already at the top of a project closes it, like Escape. */
+function setupScrollUpToClose() {
+  // Tells the scroll that closes the project apart from its own momentum and
+  // from the next scroll, the same way sideways swipes are told apart
+  const gesture = createSwipeGestures({
+    distance: CLOSE_DISTANCE,
+    idleMs: CLOSE_IDLE_MS,
+  });
+  let lastTime = -Infinity;
+  // A scroll that began further down and only reached the top (often on
+  // momentum) must not close the page; only one that starts at the top counts.
+  let startedAtTop = false;
+  // After closing, the momentum of that same scroll keeps arriving on the
+  // list. It is swallowed, so the scroll only dismisses.
+  let swallowing = false;
+
+  document.addEventListener(
+    "wheel",
+    (event) => {
+      if (swallowing) {
+        if (gesture.feed(event.deltaY, event.timeStamp) === "ignore") {
+          event.preventDefault();
+          return;
+        }
+        // A new scroll (after a pause, the other way, or picking up again):
+        // back to normal, without waiting for the old momentum to die out
+        swallowing = false;
+        gesture.reset();
+      }
+
+      if (!getStage()) return;
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+
+      const atTop = window.scrollY <= 0;
+      if (event.timeStamp - lastTime > CLOSE_IDLE_MS) startedAtTop = atTop;
+      lastTime = event.timeStamp;
+
+      if (!atTop) startedAtTop = false;
+      if (!startedAtTop || event.deltaY >= 0) {
+        gesture.reset();
+        return;
+      }
+
+      // Ours now: no rubber-band bounce underneath
+      event.preventDefault();
+
+      if (gesture.feed(event.deltaY, event.timeStamp) === "commit") {
+        swallowing = true;
+        close();
+      }
+    },
+    { passive: false }
+  );
+}
+
 export function initProjectStage() {
   const win = window as Window & {
     __projectStageInitialized?: boolean;
     stepProject?: (direction: 1 | -1) => boolean;
+    closeProject?: () => boolean;
   };
   if (win.__projectStageInitialized) return;
   win.__projectStageInitialized = true;
 
   win.stepProject = step;
+  win.closeProject = close;
 
   setupClicks();
   setupTouch();
   setupWheel();
+  setupScrollUpToClose();
 
   // Between two project pages the strip slides on its own, so its covers must
   // not also be morphed by the view transition. Leaving for (or arriving from)
@@ -470,13 +594,14 @@ export function initProjectStage() {
     if (!stage) {
       // Opening a project from the grid: the covers move into the strip
       const slug = event.to.pathname.replace(/\/$/, "").split("/").pop();
-      zooming = Boolean(toProject && slug && findCard(slug));
+      zooming = toProject && slug && findCard(slug) ? "open" : null;
       return;
     }
 
     stage.toggleAttribute("data-sliding", toProject);
     lastSlug = getItems(stage)[getActive(stage)]?.dataset.slug ?? null;
-    zooming = event.to.pathname.replace(/\/$/, "") === "/stuff";
+    zooming =
+      event.to.pathname.replace(/\/$/, "") === "/stuff" ? "close" : null;
   });
 
   document.addEventListener("astro:before-swap", (event) => {
@@ -489,7 +614,16 @@ export function initProjectStage() {
 
   document.addEventListener("astro:after-swap", () => {
     // The swap replaces <html>'s attributes, so this is set afterwards
-    document.documentElement.toggleAttribute("data-cover-zoom", zooming);
+    if (zooming) {
+      document.documentElement.setAttribute("data-cover-zoom", zooming);
+    }
+    // Apply the list's filter before the transition captures the page, so
+    // covers fly to where their cards really are
+    initStuffFilters();
+    // Same for the strip, when a project was just opened from the list
+    const stage = getStage();
+    const slug = getPageSlug();
+    if (stage && slug && !wanted) filterStage(stage, slug);
     // After the router has restored its own scroll position
     revealLastCard();
   });

@@ -1,4 +1,5 @@
 import { navigate } from "astro:transitions/client";
+import { watchHover } from "../components/ui/hover";
 
 // Keyboard shortcuts handler
 export function initKeybinds() {
@@ -18,12 +19,23 @@ export function initKeybinds() {
     return document.getElementById("nav-panel");
   }
 
-  function setNavPanelExpanded(expanded: boolean) {
-    appWindow.__navPanelExpanded = expanded;
+  // The panel is open while it is pinned (the `n` key or a click) or while
+  // the mouse is over it.
+  let navPanelHovered = false;
+  // A click pins it until a click elsewhere; the `n` key pins it until `n`.
+  let navPanelPinnedByClick = false;
+
+  function setNavPanelExpanded(pinned: boolean) {
+    appWindow.__navPanelExpanded = pinned;
     const panel = getNavPanel();
     if (!panel) return;
 
+    const expanded = pinned || navPanelHovered;
+
     panel.classList.toggle("expanded", expanded);
+    // Only a pinned panel offers "close"; one that is merely hovered keeps
+    // its "navigation" label
+    panel.classList.toggle("pinned", pinned);
 
     panel
       .querySelector<HTMLButtonElement>('[data-nav-action="toggle"]')
@@ -34,10 +46,10 @@ export function initKeybinds() {
 
     panel
       .querySelector(".label-collapsed")
-      ?.toggleAttribute("aria-hidden", expanded);
+      ?.toggleAttribute("aria-hidden", pinned);
     panel
       .querySelector(".label-expanded")
-      ?.toggleAttribute("aria-hidden", !expanded);
+      ?.toggleAttribute("aria-hidden", !pinned);
   }
 
   function expandNavPanel() {
@@ -49,9 +61,23 @@ export function initKeybinds() {
   }
 
   function toggleNavPanel() {
+    navPanelPinnedByClick = false;
     if (appWindow.__navPanelExpanded) {
       collapseNavPanel();
     } else {
+      expandNavPanel();
+    }
+  }
+
+  /** The panel's own button: pins it open, or closes it if already pinned. */
+  function clickNavPanelToggle() {
+    if (appWindow.__navPanelExpanded) {
+      navPanelPinnedByClick = false;
+      // Closed under the mouse: stay closed until it leaves and comes back
+      navPanelHovered = false;
+      collapseNavPanel();
+    } else {
+      navPanelPinnedByClick = true;
       expandNavPanel();
     }
   }
@@ -87,6 +113,10 @@ export function initKeybinds() {
 
   // Expose for external use
   (window as any).toggleNavPanel = toggleNavPanel;
+  watchHover("#nav-panel", (_panel, hovered) => {
+    navPanelHovered = hovered;
+    setNavPanelExpanded(!!appWindow.__navPanelExpanded);
+  });
   syncNavPanelState();
   document.addEventListener("astro:after-swap", syncNavPanelState);
   document.addEventListener("astro:page-load", syncNavPanelState);
@@ -141,7 +171,7 @@ export function initKeybinds() {
         break;
 
       case "escape":
-        if (document.querySelector("[data-stage]")) go("/stuff");
+        (window as any).closeProject?.();
         break;
 
       case "backspace":
@@ -152,14 +182,20 @@ export function initKeybinds() {
   });
 
   document.addEventListener("click", (event) => {
-    const trigger = (event.target as Element | null)?.closest<HTMLElement>(
-      "[data-nav-action]",
-    );
+    const target = event.target as Element | null;
+
+    // A click elsewhere closes a panel that a click pinned open
+    if (navPanelPinnedByClick && !target?.closest("#nav-panel")) {
+      navPanelPinnedByClick = false;
+      collapseNavPanel();
+    }
+
+    const trigger = target?.closest<HTMLElement>("[data-nav-action]");
     if (!trigger) return;
 
     switch (trigger.dataset.navAction) {
       case "toggle":
-        toggleNavPanel();
+        clickNavPanelToggle();
         break;
       case "theme":
         toggleTheme();
