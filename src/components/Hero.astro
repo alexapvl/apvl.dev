@@ -1,3 +1,7 @@
+---
+import Socials from "./Socials.astro";
+---
+
 <section class="hero">
   <div class="hero-content">
     <div class="hero-header">
@@ -21,41 +25,28 @@
       <a href="/thoughts" class="hero-link">/thoughts</a>.
     </p>
     <p class="hero-now">
-      currently tinkering with software at
-      <a href="https://www.robite.ro" class="hero-link" target="_blank" rel="noopener noreferrer">robite</a>.
-      <br />
-      I also build my own projects and sometimes contribute to
+      I'm a software developer from Cluj-Napoca. I build software at
+      <a href="https://www.robite.ro" class="hero-link" target="_blank" rel="noopener noreferrer">ROBITE</a>,
+      make my own apps and tools, build stuff for people and contribute to
       <a href="https://en.wikipedia.org/wiki/Open-source_software" class="hero-link" target="_blank" rel="noopener noreferrer">OSS</a>.
-      in my free time I enjoy playing padel and hanging out at
-      <a href="https://clujhouse.com" class="hero-link" target="_blank" rel="noopener noreferrer">clujhouse</a>.
     </p>
-    <p class="hero-now">
-      feel free to reach out on
-      <a href="https://x.com/alexapvl" class="hero-link" target="_blank" rel="noopener noreferrer">X</a>,
-      <a href="https://linkedin.com/in/alexapvl" class="hero-link" target="_blank" rel="noopener noreferrer">linkedin</a>
-      or
-      <button
-        type="button"
-        class="hero-link email-copy"
-        data-email="alex@apvl.dev"
-        aria-label="Copy email to clipboard"
-      >
-        <span class="email-text">email</span>
-        <span class="email-copied">copied</span>
-      </button>
-      <br />
-      and see what I've been building on
-      <a href="https://github.com/alexapvl" class="hero-link" target="_blank" rel="noopener noreferrer">github</a>.
-    </p>
+    <div class="hero-socials">
+      <Socials />
+    </div>
   </div>
 </section>
 
 <style>
+  /* Wide frame, shared with the sections below it and with /stuff */
   .hero {
-    max-width: var(--max-width);
+    max-width: 62rem;
     margin: 0 auto;
     padding: var(--space-3xl) var(--space-lg);
     padding-top: calc(20vh - 2rem);
+  }
+
+  :global(html:has(.hero)) {
+    --frame-width: 62rem;
   }
 
   .hero-content {
@@ -66,7 +57,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-xl);
-    margin-bottom: var(--space-sm);
+    margin-bottom: var(--space-lg);
   }
 
   .hero-title {
@@ -89,7 +80,7 @@
   }
 
   .signature {
-    width: 60px;
+    width: 84px;
     height: auto;
     color: var(--color-text);
     flex-shrink: 0;
@@ -114,8 +105,10 @@
   }
 
   .name {
-    font-size: var(--font-size-3xl);
+    font-size: var(--font-size-display);
     font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
     color: var(--color-text);
   }
 
@@ -137,53 +130,20 @@
     margin-bottom: 0;
   }
 
-  button.hero-link {
-    background: none;
-    border: none;
-    cursor: pointer;
-    font: inherit;
-    padding: 0;
-  }
-
-  .email-copy {
-    position: relative;
-    display: inline-grid;
-    place-items: center start;
-  }
-
-  .email-text,
-  .email-copied {
-    grid-area: 1 / 1;
-    transition:
-      opacity 0.2s ease,
-      transform 0.2s ease;
-  }
-
-  .email-text {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  .email-copied {
-    color: var(--color-accent);
-    opacity: 0;
-    transform: translateY(4px);
-    white-space: nowrap;
-  }
-
-  .email-copy.copied .email-text {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-
-  .email-copy.copied .email-copied {
-    opacity: 1;
-    transform: translateY(0);
+  /* Phones have no navbar, so the profile links sit under the intro */
+  .hero-socials {
+    display: none;
   }
 
   @media (max-width: 640px) {
+    /* Same side padding as every other page on phones */
     .hero {
+      padding: var(--space-xl) var(--space-md);
       padding-top: calc(15vh - 1.5rem);
+    }
+
+    .hero-socials {
+      display: block;
     }
 
     .hero-header {
@@ -193,36 +153,12 @@
     }
 
     .signature {
-      width: 60px;
+      width: 68px;
     }
 
     .name {
-      font-size: var(--font-size-2xl);
+      font-size: var(--font-size-4xl);
     }
   }
 </style>
 
-<script>
-  function initEmailCopy() {
-    document.querySelectorAll(".email-copy").forEach((button) => {
-      if (!(button instanceof HTMLElement) || button.dataset.copyBound) return;
-      button.dataset.copyBound = "true";
-
-      button.addEventListener("click", async () => {
-        const email = button.getAttribute("data-email");
-        if (!email) return;
-
-        try {
-          await navigator.clipboard.writeText(email);
-          button.classList.add("copied");
-          setTimeout(() => button.classList.remove("copied"), 1500);
-        } catch (err) {
-          console.error("Failed to copy email:", err);
-        }
-      });
-    });
-  }
-
-  document.addEventListener("astro:page-load", initEmailCopy);
-  initEmailCopy();
-</script>

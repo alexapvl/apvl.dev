@@ -1,0 +1,160 @@
+---
+import { getCollection } from "astro:content";
+import ProjectCard from "./ProjectCard.astro";
+import BlogCard from "./BlogCard.astro";
+import { getProjects } from "../utils/projects";
+
+const RECENT = 3;
+
+const projects = (await getProjects()).slice(0, RECENT);
+const posts = (await getCollection("thoughts", ({ data }) => !data.draft))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+  .slice(0, RECENT);
+---
+
+<div class="home-recent">
+  {
+    projects.length > 0 && (
+      <section class="home-section" aria-labelledby="home-stuff">
+        <header class="home-section-header">
+          <h2 class="home-section-title" id="home-stuff">
+            stuff
+          </h2>
+          <a href="/stuff" class="home-section-more">
+            all stuff
+          </a>
+        </header>
+
+        <div class="home-stuff">
+          {projects.map((project) => (
+            <div class="home-stuff-item">
+              <ProjectCard
+                title={project.data.title}
+                description={project.data.description}
+                slug={project.slug}
+                cover={project.data.cover}
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    posts.length > 0 && (
+      <section class="home-section" aria-labelledby="home-thoughts">
+        <header class="home-section-header home-thoughts-header">
+          <h2 class="home-section-title" id="home-thoughts">
+            thoughts
+          </h2>
+          <a href="/thoughts" class="home-section-more">
+            all thoughts
+          </a>
+        </header>
+
+        <div class="home-thoughts">
+          {posts.map((post) => (
+            <BlogCard
+              title={post.data.title}
+              description={post.data.description}
+              pubDate={post.data.pubDate}
+              slug={post.slug}
+              tags={post.data.tags}
+            />
+          ))}
+        </div>
+      </section>
+    )
+  }
+</div>
+
+<script>
+  import { initProjectStage } from "../scripts/project-stage";
+
+  // So a cover clicked here grows into its project page, as it does on /stuff
+  initProjectStage();
+</script>
+
+<style>
+  /* Same frame as the hero above it and as /stuff */
+  .home-recent {
+    max-width: 62rem;
+    margin: 0 auto;
+    padding: 0 var(--space-lg) var(--space-3xl);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3xl);
+  }
+
+  .home-section-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-md);
+    margin-bottom: var(--space-lg);
+  }
+
+  .home-section-title {
+    font-size: var(--font-size-xl);
+    font-weight: 700;
+    color: var(--color-text);
+  }
+
+  .home-section-more {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+    transition: color var(--transition-fast);
+  }
+
+  .home-section-more:hover {
+    color: var(--color-accent);
+  }
+
+  .home-stuff {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-lg);
+  }
+
+  /* The post list keeps the reading width of /thoughts */
+  .home-thoughts-header,
+  .home-thoughts {
+    max-width: calc(var(--max-width) - 2 * var(--space-lg));
+  }
+
+  .home-thoughts {
+    padding-left: var(--space-sm);
+  }
+
+  /* Mobile: one row you swipe through, as on /stuff */
+  @media (max-width: 640px) {
+    .home-recent {
+      padding: 0 var(--space-md) var(--space-xl);
+      gap: var(--space-2xl);
+    }
+
+    .home-stuff {
+      display: flex;
+      gap: var(--space-md);
+      margin-inline: calc(-1 * var(--space-md));
+      padding-inline: var(--space-md);
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--space-md);
+      scrollbar-width: none;
+    }
+
+    .home-stuff::-webkit-scrollbar {
+      display: none;
+    }
+
+    .home-stuff-item {
+      flex: 0 0 82%;
+      scroll-snap-align: start;
+    }
+  }
+</style>

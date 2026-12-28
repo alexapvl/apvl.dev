@@ -14,8 +14,11 @@ const currentYear = new Date().getFullYear();
 </footer>
 
 <style>
+  /* Same width and padding as the page's column, so the text lines up */
   .footer {
     width: 100%;
+    max-width: var(--frame-width);
+    margin-inline: auto;
     padding: var(--space-xl) var(--space-lg);
     margin-top: auto;
   }

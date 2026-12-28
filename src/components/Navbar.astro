@@ -1,0 +1,83 @@
+---
+// Top navigation on desktop: pages on the left, profiles on the right.
+// Phones use the menu button and bottom sheet (MobileNav) instead.
+import Socials from "./Socials.astro";
+
+const links = [
+  { href: "/", label: "home" },
+  { href: "/stuff", label: "stuff" },
+  { href: "/thoughts", label: "thoughts" },
+];
+
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const isCurrent = (href: string) =>
+  href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`);
+---
+
+<header class="site-nav">
+  <nav class="site-nav-pages" aria-label="pages">
+    {
+      links.map((link) => (
+        <a
+          href={link.href}
+          class="site-nav-link"
+          aria-current={isCurrent(link.href) ? "page" : undefined}
+        >
+          {link.label}
+        </a>
+      ))
+    }
+  </nav>
+  <Socials />
+</header>
+
+<style>
+  /* Follows the page's column, so its links share the content's edges */
+  .site-nav {
+    position: relative;
+    z-index: var(--z-content);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-lg);
+    width: 100%;
+    max-width: var(--frame-width);
+    margin-inline: auto;
+    padding: var(--space-lg) var(--space-lg) 0;
+  }
+
+  /* Sized on the children: the frame width is in ch, so a smaller font on
+     the bar itself would make it narrower than the page's column */
+  .site-nav-pages,
+  .site-nav :global(.socials) {
+    font-size: var(--font-size-sm);
+  }
+
+  .site-nav-pages {
+    display: flex;
+    gap: var(--space-lg);
+  }
+
+  .site-nav-link {
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    transition: color var(--transition-fast);
+  }
+
+  .site-nav-link:hover {
+    color: var(--color-accent);
+  }
+
+  .site-nav-link[aria-current="page"] {
+    color: var(--color-text);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+  }
+
+  @media (max-width: 640px) {
+    .site-nav {
+      display: none;
+    }
+  }
+</style>

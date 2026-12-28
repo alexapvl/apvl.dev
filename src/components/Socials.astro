@@ -1,0 +1,117 @@
+---
+// Links to Alex's profiles, plus the email button that copies the address.
+// Used in the navbar on desktop and under the intro on phones.
+---
+
+<ul class="socials">
+  <li>
+    <a href="https://x.com/alexapvl" class="social-link" target="_blank" rel="noopener noreferrer">X</a>
+  </li>
+  <li>
+    <a href="https://linkedin.com/in/alexapvl" class="social-link" target="_blank" rel="noopener noreferrer">linkedin</a>
+  </li>
+  <li>
+    <a href="https://github.com/alexapvl" class="social-link" target="_blank" rel="noopener noreferrer">github</a>
+  </li>
+  <li>
+    <button
+      type="button"
+      class="social-link email-copy"
+      data-email="alex@apvl.dev"
+      aria-label="Copy email to clipboard"
+    >
+      <span class="email-text">email</span>
+      <span class="email-copied">copied</span>
+    </button>
+  </li>
+</ul>
+
+<style>
+  .socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-lg);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .social-link {
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    transition: color var(--transition-fast);
+  }
+
+  .social-link:hover {
+    color: var(--color-accent);
+  }
+
+  button.social-link {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font: inherit;
+    padding: 0;
+  }
+
+  .email-copy {
+    position: relative;
+    display: inline-grid;
+    place-items: center start;
+  }
+
+  .email-text,
+  .email-copied {
+    grid-area: 1 / 1;
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .email-text {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .email-copied {
+    color: var(--color-accent);
+    opacity: 0;
+    transform: translateY(4px);
+    white-space: nowrap;
+  }
+
+  .email-copy.copied .email-text {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  .email-copy.copied .email-copied {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+
+<script>
+  function initEmailCopy() {
+    document.querySelectorAll(".email-copy").forEach((button) => {
+      if (!(button instanceof HTMLElement) || button.dataset.copyBound) return;
+      button.dataset.copyBound = "true";
+
+      button.addEventListener("click", async () => {
+        const email = button.getAttribute("data-email");
+        if (!email) return;
+
+        try {
+          await navigator.clipboard.writeText(email);
+          button.classList.add("copied");
+          setTimeout(() => button.classList.remove("copied"), 1500);
+        } catch (err) {
+          console.error("Failed to copy email:", err);
+        }
+      });
+    });
+  }
+
+  document.addEventListener("astro:page-load", initEmailCopy);
+  initEmailCopy();
+</script>
