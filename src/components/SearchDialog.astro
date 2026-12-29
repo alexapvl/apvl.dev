@@ -1,0 +1,191 @@
+---
+// Site search. A native modal dialog, so focus trapping, Escape and the top
+// layer come from the browser; scripts/search.ts fills in the results.
+---
+
+<dialog id="search" class="search" aria-label="search" closedby="any">
+  <div class="search-field">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="m20 20-3.5-3.5"></path>
+    </svg>
+    <input
+      id="search-input"
+      type="text"
+      placeholder="search stuff, thoughts, pages and contact"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      role="combobox"
+      aria-label="search"
+      aria-expanded="true"
+      aria-controls="search-results"
+      aria-autocomplete="list"
+    />
+    <kbd>esc</kbd>
+  </div>
+  <ul id="search-results" class="search-results" role="listbox"></ul>
+  <p class="search-none">nothing found</p>
+</dialog>
+
+<script>
+  import { initSearch } from "../scripts/search";
+
+  initSearch();
+</script>
+
+<!-- Global: the result rows are created by the script -->
+<style is:global>
+  .search {
+    top: 16vh;
+    margin: 0 auto;
+    width: min(36rem, calc(100vw - 2 * var(--space-md)));
+    max-height: none;
+    padding: 0;
+    overflow: hidden;
+    font-family: inherit;
+    color: var(--color-text);
+    background-color: color-mix(
+      in srgb,
+      var(--color-bg-secondary) 95%,
+      transparent
+    );
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+  }
+
+  /* A keyboard action: it only fades, quickly */
+  .search[open] {
+    opacity: 1;
+    transition: opacity 100ms ease-out;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  .search::backdrop {
+    background-color: color-mix(in srgb, var(--color-bg) 55%, transparent);
+  }
+
+  /* The page behind stays where it is while search is open */
+  html:has(.search[open]) {
+    overflow: hidden;
+  }
+
+  .search-field {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-md);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .search-field svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: var(--color-text-muted);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+  }
+
+  .search-field input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: var(--font-size-base);
+    color: var(--color-text);
+    background: none;
+    border: none;
+    outline: none;
+  }
+
+  .search-field input::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  .search-field kbd {
+    font: inherit;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+    padding: 1px var(--space-sm);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+  }
+
+  .search-results {
+    list-style: none;
+    margin: 0;
+    padding: var(--space-xs);
+    max-height: min(24rem, 55vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Heading of a group of results: pages, stuff, thoughts, contact */
+  .search-group {
+    padding: var(--space-sm) var(--space-md) var(--space-xs);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+    opacity: 0.8;
+  }
+
+  .search-group:not(:first-child) {
+    margin-top: var(--space-xs);
+  }
+
+  .search-result a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+    padding: var(--space-sm) var(--space-md);
+    color: inherit;
+    text-decoration: none;
+    border-radius: var(--radius-md);
+  }
+
+  .search-result[aria-selected="true"] a {
+    background-color: color-mix(in srgb, var(--color-text) 8%, transparent);
+  }
+
+  .search-result-title {
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    color: var(--color-text);
+  }
+
+  .search-result-detail {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .search-result mark {
+    color: var(--color-accent);
+    background: none;
+  }
+
+  .search-none {
+    display: none;
+    margin: 0;
+    padding: var(--space-lg) var(--space-md);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+
+  .search[data-empty] .search-none {
+    display: block;
+  }
+
+  .search[data-empty] .search-results {
+    display: none;
+  }
+</style>
