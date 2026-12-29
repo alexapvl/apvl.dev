@@ -31,6 +31,16 @@ const activeIndex = projects.findIndex((p) => p.slug === project.slug);
 const COVER_SIZES = "(max-width: 640px) 82vw, 650px";
 // Covers this close to the current one load straight away
 const NEAR = 2;
+
+// The strip is a loop (see scripts/project-stage.ts): each cover is shifted
+// by whole laps to the side of the current one it is nearer on.
+const count = projects.length;
+const lapsFor = (index: number) =>
+  Math.round((activeIndex - index) / count) * count || 0;
+const isNear = (index: number) => {
+  const distance = Math.abs(index - activeIndex);
+  return Math.min(distance, count - distance) <= NEAR;
+};
 import Tag from "../../components/ui/Tag.astro";
 ---
 
@@ -57,7 +67,8 @@ import Tag from "../../components/ui/Tag.astro";
             data-stage-item
             data-slug={item.slug}
             data-role={item.data.role}
-            data-near={Math.abs(index - activeIndex) <= NEAR ? "" : undefined}
+            data-near={isNear(index) ? "" : undefined}
+            style={lapsFor(index) ? `--loop:${lapsFor(index)}` : undefined}
             draggable="false"
           >
             <ProjectCover
@@ -65,7 +76,7 @@ import Tag from "../../components/ui/Tag.astro";
               title={item.data.title}
               cover={item.data.cover}
               sizes={COVER_SIZES}
-              eager={Math.abs(index - activeIndex) <= NEAR}
+              eager={isNear(index)}
             />
           </a>
         ))
@@ -248,6 +259,17 @@ import Tag from "../../components/ui/Tag.astro";
     --cover-opacity: 0.4;
     flex: 0 0 var(--stage-width);
     -webkit-user-drag: none;
+    /* --loop: whole laps of the strip this cover is shifted by, so the strip
+       reads as a loop. Set by project-stage.ts. */
+    transform: translateX(
+      calc(var(--loop, 0) * (var(--stage-width) + var(--stage-gap)))
+    );
+  }
+
+  /* While a cover is being dragged with the mouse */
+  .stage[data-dragging],
+  .stage[data-dragging] :global(a) {
+    cursor: grabbing;
   }
 
   /* The frame and the dimming are set on the cover itself, not on the slot

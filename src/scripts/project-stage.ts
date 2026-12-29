@@ -7,8 +7,13 @@ import { getRememberedRole, initStuffFilters } from "./stuff-filters";
 // one centred. The strip element persists across project pages, so moving to
 // another project slides the same strip instead of rebuilding it.
 //
-// Ways to move: click a cover, arrow keys, drag on touch, or scroll sideways
-// with the pointer over the covers.
+// Ways to move: click a cover, arrow keys, drag (finger or mouse), or scroll
+// sideways with the pointer over the covers.
+//
+// The strip is a loop: past the last project comes the first again. There are
+// no copies of the covers. The strip's position simply keeps counting past
+// either end, and each cover is shifted by whole laps (--loop) to whichever
+// side it is nearer the centre on, so it is always the same element.
 // The strip moves first, then the page underneath is swapped.
 //
 // The motion is a spring stepped from script, not a CSS transition: swapping
@@ -46,13 +51,26 @@ function getItems(stage: HTMLElement) {
   return getAllItems(stage).filter((item) => !item.hidden);
 }
 
-function getActive(stage: HTMLElement): number {
+const mod = (n: number, m: number) => ((n % m) + m) % m;
+
+/** Where the strip is, counted in covers. In a loop it runs past either end:
+    -1 is the last project, shown to the left of the first. */
+function getPosition(stage: HTMLElement): number {
   return Number(stage.style.getPropertyValue("--active")) || 0;
 }
 
-function setActive(stage: HTMLElement, index: number) {
-  stage.style.setProperty("--active", String(index));
-  getItems(stage).forEach((item, i) => {
+/** Index of the current project among the covers that are showing. */
+function getActive(stage: HTMLElement): number {
+  const count = getItems(stage).length;
+  return count ? mod(getPosition(stage), count) : 0;
+}
+
+function setPosition(stage: HTMLElement, position: number) {
+  stage.style.setProperty("--active", String(position));
+
+  const items = getItems(stage);
+  const index = items.length ? mod(position, items.length) : 0;
+  items.forEach((item, i) => {
     item.classList.toggle("is-active", i === index);
     if (i === index) item.setAttribute("aria-current", "page");
     else item.removeAttribute("aria-current");
@@ -64,6 +82,42 @@ function getStep(stage: HTMLElement): number {
   const [first, second] = getItems(stage);
   if (!first || !second) return first?.offsetWidth ?? 0;
   return second.offsetLeft - first.offsetLeft;
+}
+
+/** Whether the strip wraps around. It needs enough covers that one changing
+    sides does so out of sight; with fewer, the strip has two ends as before. */
+function isLooping(stage: HTMLElement): boolean {
+  const items = getItems(stage);
+  if (items.length < 3) return false;
+
+  const reach = window.innerWidth / 2 + items[0].offsetWidth / 2;
+  return (items.length * getStep(stage)) / 2 >= reach;
+}
+
+/** Put every cover on the side of `centre` (a position, in covers) it is
+    nearer to, and return how far each one then is from it. */
+function placeItems(stage: HTMLElement, centre: number): number[] {
+  const items = getItems(stage);
+  const looping = isLooping(stage);
+
+  return items.map((item, index) => {
+    const loop = looping
+      ? Math.round((centre - index) / items.length) * items.length
+      : 0;
+    if (loop) item.style.setProperty("--loop", String(loop));
+    else item.style.removeProperty("--loop");
+    return Math.abs(index + loop - centre);
+  });
+}
+
+/** The position nearest to where the strip is that shows the given cover. */
+function nearestPosition(stage: HTMLElement, index: number): number {
+  const count = getItems(stage).length;
+  if (!isLooping(stage)) return index;
+
+  let delta = mod(index - getPosition(stage), count);
+  if (delta > count / 2) delta -= count;
+  return getPosition(stage) + delta;
 }
 
 // --- Motion --------------------------------------------------------------
@@ -79,7 +133,7 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /** Where the strip rests for the current project. */
 function restX(stage: HTMLElement): number {
-  return -getActive(stage) * getStep(stage);
+  return -getPosition(stage) * getStep(stage);
 }
 
 /** Draw the strip at a position; covers brighten as they near the centre. */
@@ -87,12 +141,11 @@ function render(stage: HTMLElement, position: number) {
   stage.style.setProperty("--stage-x", `${position}px`);
 
   const step = getStep(stage) || 1;
-  const centre = -position / step;
-  getItems(stage).forEach((item, index) => {
-    const distance = Math.min(1, Math.abs(index - centre));
-    item.style.setProperty(
+  const items = getItems(stage);
+  placeItems(stage, -position / step).forEach((distance, index) => {
+    items[index].style.setProperty(
       "--cover-opacity",
-      String(1 - (1 - DIM_OPACITY) * distance)
+      String(1 - (1 - DIM_OPACITY) * Math.min(1, distance))
     );
   });
 }
@@ -100,7 +153,14 @@ function render(stage: HTMLElement, position: number) {
 /** Hand the resting position back to CSS, so it stays right on resize. */
 function rest(stage: HTMLElement) {
   stage.style.removeProperty("--stage-x");
-  for (const item of getItems(stage)) {
+
+  // Laps walked around the loop are dropped here, where it cannot be seen:
+  // the same project at a position inside the strip looks identical
+  const items = getItems(stage);
+  if (items.length) setPosition(stage, mod(getPosition(stage), items.length));
+  placeItems(stage, getPosition(stage));
+
+  for (const item of items) {
     item.style.removeProperty("--cover-opacity");
   }
   velocity = 0;
@@ -153,11 +213,13 @@ function anchor(stage: HTMLElement) {
 function setDrag(stage: HTMLElement, offset: number) {
   anchor(stage);
 
-  // Dragging right at the first project, or left at the last, resists
+  // Without a loop, dragging right at the first project, or left at the
+  // last, resists
   const active = getActive(stage);
   const atEdge =
-    (offset > 0 && active === 0) ||
-    (offset < 0 && active === getItems(stage).length - 1);
+    !isLooping(stage) &&
+    ((offset > 0 && active === 0) ||
+      (offset < 0 && active === getItems(stage).length - 1));
 
   dragging = true;
   dragOffset = atEdge ? offset * EDGE_RESISTANCE : offset;
@@ -215,16 +277,22 @@ function loadWanted() {
   navigate(target.href, { history: "replace" });
 }
 
-/** Slide the strip to a project and load its page. False if there is none. */
-function goTo(index: number): boolean {
+/** Slide the strip to a position and load that project's page. False if
+    there is nothing there (past an end of a strip that does not loop). */
+function goTo(position: number): boolean {
   const stage = getStage();
   if (!stage) return false;
 
-  const target = getItems(stage)[index];
-  if (!target || index === getActive(stage)) return false;
+  const items = getItems(stage);
+  if (!items.length || position === getPosition(stage)) return false;
+  if (!isLooping(stage) && (position < 0 || position > items.length - 1)) {
+    return false;
+  }
+
+  const target = items[mod(position, items.length)];
 
   anchor(stage);
-  setActive(stage, index);
+  setPosition(stage, position);
   animate(stage);
 
   wanted = target.dataset.slug ?? null;
@@ -234,7 +302,7 @@ function goTo(index: number): boolean {
 
 function step(direction: 1 | -1): boolean {
   const stage = getStage();
-  return stage ? goTo(getActive(stage) + direction) : false;
+  return stage ? goTo(getPosition(stage) + direction) : false;
 }
 
 /** Show only the projects in the list's filter, so the strip is the same set
@@ -260,7 +328,7 @@ function filterStage(stage: HTMLElement, slug: string) {
   // without sliding there
   cancelAnimationFrame(frame);
   frame = 0;
-  setActive(stage, getItems(stage).indexOf(current));
+  setPosition(stage, getItems(stage).indexOf(current));
   rest(stage);
 }
 
@@ -277,13 +345,18 @@ function sync() {
   if (index === -1) return;
 
   if (index !== getActive(stage)) {
+    const position = nearestPosition(stage, index);
     anchor(stage);
-    setActive(stage, index);
+    setPosition(stage, position);
     animate(stage);
   }
 
   // Have the neighbours' pages, and the list, ready before they are asked for
-  for (const neighbour of [items[index - 1], items[index + 1]]) {
+  const looping = isLooping(stage);
+  for (const offset of [-1, 1]) {
+    const neighbour = looping
+      ? items[mod(index + offset, items.length)]
+      : items[index + offset];
     if (neighbour) prefetch(neighbour.href);
   }
   prefetch(getListUrl());
@@ -309,10 +382,16 @@ function onPageLoad() {
 /** Where closing a project leads: the list, with the filter it was left in.
     The filter is dropped when the project being closed is not part of it,
     since its card would be hidden and its cover would have nowhere to land. */
+// Where the open project was opened from, when that was not the stuff list
+const ORIGIN_KEY = "project-origin";
+
 function getListUrl(): string {
   const stage = getStage();
   const role = getRememberedRole();
   const current = stage ? getItems(stage)[getActive(stage)] : undefined;
+
+  // Opened from the home page: closing goes back there
+  if (sessionStorage.getItem(ORIGIN_KEY) === "/") return "/";
 
   if (!role || current?.dataset.role !== role) return "/stuff";
   return `/stuff?role=${encodeURIComponent(role)}`;
@@ -331,7 +410,9 @@ let zooming: "open" | "close" | null = null;
 
 function findCard(slug: string) {
   return [
-    ...document.querySelectorAll<HTMLAnchorElement>(".stuff-grid a[href]"),
+    ...document.querySelectorAll<HTMLAnchorElement>(
+      ".stuff-grid a[href], .home-stuff a[href]"
+    ),
   ].find((link) => link.pathname.replace(/\/$/, "") === `/stuff/${slug}`);
 }
 
@@ -387,7 +468,10 @@ function setupClicks() {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
     event.preventDefault();
-    goTo(getItems(stage).indexOf(item));
+    // Where this cover is showing: its index, plus the laps it is shifted by
+    const index = getItems(stage).indexOf(item);
+    if (index === -1) return;
+    goTo(index + (Number(item.style.getPropertyValue("--loop")) || 0));
   });
 }
 
@@ -405,6 +489,7 @@ function setupTouch() {
     const stage = getStage();
     if (!dragging || !stage) return;
     dragging = false;
+    stage.removeAttribute("data-dragging");
 
     // The release would otherwise click the cover under the finger
     suppressClick = true;
@@ -414,8 +499,10 @@ function setupTouch() {
     let steps = Math.round(-dx / (getStep(stage) || 1));
     if (steps === 0 && Math.abs(dx) >= TOUCH_DISTANCE) steps = dx < 0 ? 1 : -1;
 
-    const last = getItems(stage).length - 1;
-    const target = Math.min(last, Math.max(0, getActive(stage) + steps));
+    let target = getPosition(stage) + steps;
+    if (!isLooping(stage)) {
+      target = Math.min(getItems(stage).length - 1, Math.max(0, target));
+    }
 
     // The strip glides on from where the finger left it
     if (!cancelled) goTo(target);
@@ -423,8 +510,14 @@ function setupTouch() {
   };
 
   document.addEventListener("pointerdown", (event) => {
-    if (event.pointerType !== "touch") return;
-    if (!(event.target as Element | null)?.closest("[data-stage]")) return;
+    const target = event.target as Element | null;
+
+    if (event.pointerType === "touch") {
+      if (!target?.closest("[data-stage]")) return;
+    } else {
+      // A mouse drags the strip by its covers, with the main button
+      if (event.button !== 0 || !target?.closest("[data-stage-item]")) return;
+    }
 
     pointerId = event.pointerId;
     startX = event.clientX;
@@ -438,12 +531,19 @@ function setupTouch() {
     const stage = getStage();
     if (!stage) return;
 
+    // The button was let go outside the window, where no pointerup reached us
+    if (event.pointerType === "mouse" && event.buttons === 0) {
+      end(event, false);
+      return;
+    }
+
     const dx = event.clientX - startX;
     const dy = event.clientY - startY;
 
     if (!dragging) {
       if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return;
       dragging = true;
+      stage.setAttribute("data-dragging", "");
     }
 
     setDrag(stage, dx);
@@ -595,13 +695,17 @@ export function initProjectStage() {
       // Opening a project from the grid: the covers move into the strip
       const slug = event.to.pathname.replace(/\/$/, "").split("/").pop();
       zooming = toProject && slug && findCard(slug) ? "open" : null;
+      if (toProject) {
+        if (event.from.pathname === "/") sessionStorage.setItem(ORIGIN_KEY, "/");
+        else sessionStorage.removeItem(ORIGIN_KEY);
+      }
       return;
     }
 
     stage.toggleAttribute("data-sliding", toProject);
     lastSlug = getItems(stage)[getActive(stage)]?.dataset.slug ?? null;
-    zooming =
-      event.to.pathname.replace(/\/$/, "") === "/stuff" ? "close" : null;
+    const to = event.to.pathname.replace(/\/$/, "") || "/";
+    zooming = to === "/stuff" || to === "/" ? "close" : null;
   });
 
   document.addEventListener("astro:before-swap", (event) => {
@@ -632,6 +736,13 @@ export function initProjectStage() {
     onPageLoad();
     warmCovers();
   });
+
+  // Whether the strip loops depends on the window's width
+  window.addEventListener("resize", () => {
+    const stage = getStage();
+    if (stage && !frame && !dragging) rest(stage);
+  });
+
   onPageLoad();
   warmCovers();
 }
