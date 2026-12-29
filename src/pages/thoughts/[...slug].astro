@@ -3,16 +3,26 @@ import { getCollection, type CollectionEntry } from "astro:content";
 import ThoughtPost from "../../layouts/ThoughtPost.astro";
 
 export async function getStaticPaths() {
-  const posts = await getCollection("thoughts", ({ data }) => !data.draft);
-  return posts.map((post) => ({
+  const posts = (
+    await getCollection("thoughts", ({ data }) => !data.draft)
+  ).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+  const link = (post?: CollectionEntry<"thoughts">) =>
+    post && { title: post.data.title, href: `/thoughts/${post.slug}` };
+
+  // Newest first, so the post before this one in the list is the newer one
+  return posts.map((post, index) => ({
     params: { slug: post.slug },
-    props: post,
+    props: { post, newer: link(posts[index - 1]), older: link(posts[index + 1]) },
   }));
 }
 
-type Props = CollectionEntry<"thoughts">;
+interface Props {
+  post: CollectionEntry<"thoughts">;
+  newer?: { title: string; href: string };
+  older?: { title: string; href: string };
+}
 
-const post = Astro.props;
+const { post, newer, older } = Astro.props;
 const { Content } = await post.render();
 ---
 
@@ -22,6 +32,8 @@ const { Content } = await post.render();
   pubDate={post.data.pubDate}
   updatedDate={post.data.updatedDate}
   tags={post.data.tags}
+  newer={newer}
+  older={older}
 >
   <Content />
 </ThoughtPost>

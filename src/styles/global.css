@@ -6,8 +6,9 @@
   --color-text: #0f172a;
   --color-text-secondary: #475569;
   --color-text-muted: #64748b;
-  --color-accent: #0ea5e9;
-  --color-accent-hover: #0284c7;
+  /* A deep blue, dark enough to read as text on the light page (7.4:1) */
+  --color-accent: #075985;
+  --color-accent-hover: #0c4a6e;
   --color-border: #e2e8f0;
   --color-border-subtle: #f1f5f9;
 
@@ -86,6 +87,8 @@
   /* Content width */
   --max-width: 65ch;
   --max-width-wide: 80rem;
+  /* Navbar, footer and the wide pages (home, stuff, thoughts) */
+  --max-width-site: 62rem;
 }
 
 /* Dark theme */
@@ -295,12 +298,6 @@ pre::-webkit-scrollbar-thumb:hover,
   background: var(--color-text-secondary);
 }
 
-/* The width of the current page's content column. The footer follows it, so
-   its text starts on the same left edge as the page above it. */
-:root {
-  --frame-width: var(--max-width);
-}
-
 /* Page layout utilities */
 .page {
   max-width: var(--max-width);
@@ -444,38 +441,33 @@ pre::-webkit-scrollbar-thumb:hover,
 /* Navigation stays on top of anything a view transition moves. Elements with
    their own transition name are drawn above the page, so the nav needs one
    too; it does not move, so it is shown as it is, without a cross-fade. */
-.nav-panel {
-  view-transition-name: nav-panel;
+.site-nav {
+  view-transition-name: site-nav;
 }
 
 .hamburger-btn {
   view-transition-name: nav-button;
 }
 
-/* The navbar keeps its place above moving covers; it may shift sideways when
-   the page's column width changes, so its group keeps the default move. */
-.site-nav {
-  view-transition-name: site-nav;
-}
-
-::view-transition-group(site-nav) {
-  z-index: 1;
-}
-
-::view-transition-group(nav-panel),
+::view-transition-group(site-nav),
 ::view-transition-group(nav-button) {
   animation: none !important;
   z-index: 1;
 }
 
-::view-transition-old(nav-panel),
+::view-transition-old(site-nav),
 ::view-transition-old(nav-button) {
   display: none !important;
 }
 
-::view-transition-new(nav-panel),
+::view-transition-new(site-nav),
 ::view-transition-new(nav-button) {
   animation: none !important;
+}
+
+/* Reading a post: the background pattern is turned down behind the text */
+html:has(.thought-post) .noise-background::after {
+  opacity: 0.5;
 }
 
 @keyframes cover-zoom-out {

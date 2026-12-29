@@ -67,7 +67,7 @@ const posts = (await getCollection("thoughts", ({ data }) => !data.draft))
 <style>
   /* Same frame as the hero above it and as /stuff */
   .home-recent {
-    max-width: 62rem;
+    max-width: var(--max-width-site);
     margin: 0 auto;
     padding: 0 var(--space-lg) var(--space-3xl);
     display: flex;

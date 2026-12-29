@@ -40,14 +40,10 @@ import TextLink from "./ui/TextLink.astro";
 <style>
   /* Wide frame, shared with the sections below it and with /stuff */
   .hero {
-    max-width: 62rem;
+    max-width: var(--max-width-site);
     margin: 0 auto;
     padding: var(--space-3xl) var(--space-lg);
     padding-top: calc(20vh - 2rem);
-  }
-
-  :global(html:has(.hero)) {
-    --frame-width: 62rem;
   }
 
   .hero-content {
@@ -112,6 +108,12 @@ import TextLink from "./ui/TextLink.astro";
     color: var(--color-text-secondary);
     line-height: var(--leading-relaxed);
     margin-bottom: var(--space-xl);
+  }
+
+  /* Links in the intro are bold, so they read as links without an underline */
+  .hero-description :global(.text-link),
+  .hero-now :global(.text-link) {
+    font-weight: 700;
   }
 
   .hero-now:last-child {

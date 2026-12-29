@@ -29,10 +29,6 @@ const posts = await getCollection("thoughts", ({ data }) => !data.draft);
 <style>
   /* Same wide frame as home and /stuff; the timeline keeps reading width */
   .thoughts-page {
-    max-width: 62rem;
-  }
-
-  :global(html:has(.thoughts-page)) {
-    --frame-width: 62rem;
+    max-width: var(--max-width-site);
   }
 </style>

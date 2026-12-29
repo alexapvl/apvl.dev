@@ -130,11 +130,7 @@ const rolesInUse = PROJECT_ROLES.filter((role) =>
 
   /* The one page wider than the reading column, so cards can sit three across */
   .stuff-page {
-    max-width: 62rem;
-  }
-
-  :global(html:has(.stuff-page)) {
-    --frame-width: 62rem;
+    max-width: var(--max-width-site);
   }
 
   .stuff-grid {

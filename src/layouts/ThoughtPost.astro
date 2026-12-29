@@ -9,9 +9,13 @@ interface Props {
   updatedDate?: Date;
   cover?: string;
   tags?: string[];
+  /** Neighbouring posts by date, for the links at the end */
+  newer?: { title: string; href: string };
+  older?: { title: string; href: string };
 }
 
-const { title, description, pubDate, updatedDate, cover, tags } = Astro.props;
+const { title, description, pubDate, updatedDate, cover, tags, newer, older } =
+  Astro.props;
 
 const formatDate = (date: Date) => {
   return date.toLocaleDateString("en-US", {
@@ -51,6 +55,7 @@ const jsonLd = {
     : {}),
 };
 import Tag from "../components/ui/Tag.astro";
+import TextLink from "../components/ui/TextLink.astro";
 ---
 
 <BaseLayout
@@ -59,7 +64,7 @@ import Tag from "../components/ui/Tag.astro";
   image={cover}
   jsonLd={jsonLd}
 >
-  <article class="page">
+  <article class="page thought-post">
     <header class="page-header">
       <div class="post-meta">
         <time datetime={pubDate.toISOString()}>
@@ -97,8 +102,26 @@ import Tag from "../components/ui/Tag.astro";
     </div>
 
     <footer class="post-footer">
+      {
+        (newer || older) && (
+          <nav class="post-neighbours" aria-label="more thoughts">
+            {older && (
+              <a href={older.href} class="post-neighbour">
+                <span class="post-neighbour-label">older</span>
+                <span class="post-neighbour-title">{older.title}</span>
+              </a>
+            )}
+            {newer && (
+              <a href={newer.href} class="post-neighbour post-neighbour-newer">
+                <span class="post-neighbour-label">newer</span>
+                <span class="post-neighbour-title">{newer.title}</span>
+              </a>
+            )}
+          </nav>
+        )
+      }
       <p class="back-link-text">
-        back to <a href="/thoughts" class="back-link">/thoughts</a>
+        back to <TextLink href="/thoughts" tone="secondary">/thoughts</TextLink>
       </p>
     </footer>
   </article>
@@ -143,17 +166,39 @@ import Tag from "../components/ui/Tag.astro";
     margin-bottom: var(--space-sm);
   }
 
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-sm);
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-    text-decoration: none;
-    transition: color var(--transition-fast);
+  /* Older on the left, newer on the right, each on its own half */
+  .post-neighbours {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-lg);
+    margin-bottom: var(--space-xl);
   }
 
-  .back-link:hover {
-    color: var(--color-accent);
+  .post-neighbour {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    text-decoration: none;
+  }
+
+  .post-neighbour-newer {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  .post-neighbour-label {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+  }
+
+  .post-neighbour-title {
+    font-size: var(--font-size-sm);
+    color: var(--color-text);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+  }
+
+  .post-neighbour:hover .post-neighbour-title {
+    text-decoration-line: underline;
   }
 </style>
