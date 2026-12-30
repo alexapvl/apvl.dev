@@ -1,0 +1,35 @@
+---
+title: "robite.ro"
+description: "company website for ROBITE, the team behind the SCRIB payroll and HR software"
+pubDate: 2026-10-29
+role: maintainer
+lastTouched: 2026-12-24
+demo: "https://robite.ro"
+tech: ["astro", "typescript", "react", "tailwind", "cloudflare pages", "i18n"]
+cover: "./cover.webp"
+---
+
+[robite.ro](https://robite.ro) is the company website of ROBITE, the Cluj-Napoca team that has been building the SCRIB payroll and HR software since 2008. I rebuilt it from scratch to replace the old WordPress site.
+
+the split is simple: [scrib.ro](/stuff/scrib-ro) sells the product, with prices, editions and the FAQ. robite.ro is about the company behind it.
+
+the hero is a field of grass drawn in ASCII characters that you can run the cursor through. before settling on it I built 20 different home page concepts and picked one.
+
+### Features
+
+- **Bilingual** - Romanian by default, English under `/en/`, with alternates in the sitemap
+- **ASCII grass hero** - an interactive field rendered in text, written as an engine that scrib.ro can share
+- **Animated share image** - the link preview is a short loop of the grass, kept under 1 MB as a video
+- **Contact dialog** - opens as a sheet on phones, built on [drwr](/stuff/drwr)
+- **Christmas theme** - snow, lights on the navbar, ornament buttons and its own share image
+- **Old links still work** - WordPress URLs redirect to their new page or to scrib.ro, and dead theme pages answer 410
+
+### Technical Details
+
+- built with Astro as a static site, with React islands only where something is interactive, TypeScript and Tailwind CSS.
+- there is no CMS. all copy lives in one typed file, in both languages, so a missing translation is a type error.
+- the grass and its seeds start only once the page is idle, which took the Lighthouse performance score from 50 to 93.
+- Inter is subset to Latin and Romanian characters, 352 KB down to 118 KB.
+- the concept gallery and the grass lab are routes that exist only in development, so none of it ships.
+- structured company data, per-page metadata and an `llms.txt` for search engines and AI assistants.
+- hosted on Cloudflare Pages, with cookie-free analytics.
