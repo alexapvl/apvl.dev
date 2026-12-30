@@ -75,6 +75,11 @@ export function initKeybinds() {
       case "escape":
         (window as any).closeProject?.();
         break;
+
+      case "backspace":
+        e.preventDefault();
+        history.back();
+        break;
     }
   });
 
