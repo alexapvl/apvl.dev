@@ -89,19 +89,30 @@ const structuredData = noindex ? null : (jsonLd ?? defaultJsonLd);
 <!-- Theme initialization (prevents FOUC) -->
 <script is:inline>
   (function () {
-    function applyTheme() {
+    function getTheme() {
       const stored = localStorage.getItem("theme");
       const prefersDark = window.matchMedia(
         "(prefers-color-scheme: dark)"
       ).matches;
-      const theme = stored || (prefersDark ? "dark" : "light");
-      document.documentElement.setAttribute("data-theme", theme);
+      return stored || (prefersDark ? "dark" : "light");
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute("data-theme", getTheme());
     }
 
     // Apply on initial load
     applyTheme();
 
-    // Reapply after View Transitions swap (new document might not have data-theme)
+    // A page arriving through the router has no data-theme of its own. Give
+    // it one before it is swapped in, so the attribute is never missing: even
+    // an instant without it restyles the page in the default colours, and
+    // every element with a colour transition then animates back.
+    document.addEventListener("astro:before-swap", function (event) {
+      event.newDocument.documentElement.setAttribute("data-theme", getTheme());
+    });
+
+    // Belt and braces, in case a swap is done some other way
     document.addEventListener("astro:after-swap", applyTheme);
   })();
 </script>
