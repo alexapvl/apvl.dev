@@ -404,6 +404,12 @@ function close(): boolean {
   return true;
 }
 
+// Pages that lay covers out as cards: a move between them carries the covers
+const isCardPage = (pathname: string) =>
+  ["/", "/stuff"].includes(pathname.replace(/\/$/, "") || "/");
+// Whether this navigation leaves the covers where they are (see global.css)
+let coversStill = false;
+
 let lastSlug: string | null = null; // project the strip showed when leaving
 // Whether this navigation moves covers between the grid and the strip
 let zooming: "open" | "close" | null = null;
@@ -699,6 +705,10 @@ export function initProjectStage() {
         if (event.from.pathname === "/") sessionStorage.setItem(ORIGIN_KEY, "/");
         else sessionStorage.removeItem(ORIGIN_KEY);
       }
+      coversStill =
+        !zooming &&
+        !(isCardPage(event.from.pathname) && isCardPage(event.to.pathname));
+      document.documentElement.toggleAttribute("data-covers-still", coversStill);
       return;
     }
 
@@ -706,6 +716,8 @@ export function initProjectStage() {
     lastSlug = getItems(stage)[getActive(stage)]?.dataset.slug ?? null;
     const to = event.to.pathname.replace(/\/$/, "") || "/";
     zooming = to === "/stuff" || to === "/" ? "close" : null;
+    coversStill = !zooming;
+    document.documentElement.toggleAttribute("data-covers-still", coversStill);
   });
 
   document.addEventListener("astro:before-swap", (event) => {
@@ -721,6 +733,7 @@ export function initProjectStage() {
     if (zooming) {
       document.documentElement.setAttribute("data-cover-zoom", zooming);
     }
+    document.documentElement.toggleAttribute("data-covers-still", coversStill);
     // Apply the list's filter before the transition captures the page, so
     // covers fly to where their cards really are
     initStuffFilters();
@@ -733,6 +746,7 @@ export function initProjectStage() {
   });
 
   document.addEventListener("astro:page-load", () => {
+    document.documentElement.removeAttribute("data-covers-still");
     onPageLoad();
     warmCovers();
   });

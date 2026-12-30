@@ -9,13 +9,26 @@ interface Props {
   updatedDate?: Date;
   cover?: string;
   tags?: string[];
+  /** Shared with the post's title in lists, so the title travels here */
+  transitionName?: string;
   /** Neighbouring posts by date, for the links at the end */
   newer?: { title: string; href: string };
   older?: { title: string; href: string };
 }
 
-const { title, description, pubDate, updatedDate, cover, tags, newer, older } =
-  Astro.props;
+const {
+  title,
+  description,
+  pubDate,
+  updatedDate,
+  cover,
+  tags,
+  newer,
+  older,
+  transitionName,
+} = Astro.props;
+const named = (name?: string) =>
+  name ? `view-transition-name:${name}` : undefined;
 
 const formatDate = (date: Date) => {
   return date.toLocaleDateString("en-US", {
@@ -67,7 +80,11 @@ import TextLink from "../components/ui/TextLink.astro";
   <article class="page thought-post">
     <header class="page-header">
       <div class="post-meta">
-        <time datetime={pubDate.toISOString()}>
+        <time
+          datetime={pubDate.toISOString()}
+          style={named(transitionName && `${transitionName}-date`)}
+          data-vt-name={transitionName && `${transitionName}-date`}
+        >
           {formatDate(pubDate)}
         </time>
         {
@@ -82,7 +99,13 @@ import TextLink from "../components/ui/TextLink.astro";
           )
         }
       </div>
-      <h1 class="page-title">{title}</h1>
+      <h1
+        class="page-title"
+        style={named(transitionName)}
+        data-vt-name={transitionName}
+      >
+        {title}
+      </h1>
       {description && <p class="page-description">{description}</p>}
       {
         tags && tags.length > 0 && (
@@ -128,6 +151,66 @@ import TextLink from "../components/ui/TextLink.astro";
 </BaseLayout>
 
 <style>
+  /* The heading hugs its text, so the title arriving from a list keeps its
+     proportions on the way */
+  .thought-post .page-title {
+    width: fit-content;
+  }
+
+  .post-meta time {
+    display: inline-block;
+  }
+
+  /* The post unfolds under its heading: each block rises into place a beat
+     after the one before. The first few only; the rest is below the fold. */
+  @media (prefers-reduced-motion: no-preference) {
+    .thought-post .page-description,
+    .thought-post .post-tags,
+    .thought-post .cover-image,
+    .thought-post .prose > :global(:nth-child(-n + 8)) {
+      animation: thought-unfold 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      animation-delay: calc(140ms + var(--unfold, 0) * 55ms);
+    }
+
+    .thought-post .post-tags {
+      --unfold: 1;
+    }
+    .thought-post .cover-image {
+      --unfold: 2;
+    }
+    .thought-post .prose > :global(:nth-child(1)) {
+      --unfold: 2;
+    }
+    .thought-post .prose > :global(:nth-child(2)) {
+      --unfold: 3;
+    }
+    .thought-post .prose > :global(:nth-child(3)) {
+      --unfold: 4;
+    }
+    .thought-post .prose > :global(:nth-child(4)) {
+      --unfold: 5;
+    }
+    .thought-post .prose > :global(:nth-child(5)) {
+      --unfold: 6;
+    }
+    .thought-post .prose > :global(:nth-child(6)) {
+      --unfold: 7;
+    }
+    .thought-post .prose > :global(:nth-child(7)) {
+      --unfold: 8;
+    }
+    .thought-post .prose > :global(:nth-child(8)) {
+      --unfold: 9;
+    }
+  }
+
+  @keyframes thought-unfold {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+
   .post-meta {
     font-size: var(--font-size-sm);
     color: var(--color-text-muted);

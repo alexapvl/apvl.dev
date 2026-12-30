@@ -10,15 +10,24 @@ interface Props {
   marker: string;
   /** Machine-readable date for the marker */
   datetime?: string;
+  /** Marks the title (and `<name>-date` the marker) so a script can name
+      them for a view transition when this entry is opened */
+  transitionName?: string;
 }
 
-const { href, title, description, marker, datetime } = Astro.props;
+const { href, title, description, marker, datetime, transitionName } =
+  Astro.props;
+
 ---
 
 <article class="timeline-item">
   <a href={href} class="timeline-link">
-    <time datetime={datetime} class="timeline-marker">{marker}</time>
-    <h3 class="timeline-title">{title}</h3>
+    <time
+      datetime={datetime}
+      class="timeline-marker"
+      data-vt-name={transitionName && `${transitionName}-date`}>{marker}</time
+    >
+    <h3 class="timeline-title" data-vt-name={transitionName}>{title}</h3>
   </a>
   {description && <p class="timeline-description">{description}</p>}
   {

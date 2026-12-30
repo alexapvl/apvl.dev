@@ -170,7 +170,9 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  transition: background-color var(--transition-base), color var(--transition-base);
+  /* No colour transition here: a theme switch animates through
+     .theme-transitioning above, and a standing one on the body makes every
+     element that inherits its colour re-animate on any restyle */
   text-align: left;
 }
 
@@ -421,20 +423,21 @@ pre::-webkit-scrollbar-thumb:hover,
   }
 
   /* The page around them fades more gently while covers are moving */
-  html[data-cover-zoom]::view-transition-old(root) {
-    animation-duration: 260ms !important;
+  html[data-cover-zoom]::view-transition-old(page) {
+    animation-duration: 200ms;
   }
 
-  html[data-cover-zoom]::view-transition-new(root) {
-    animation-duration: 420ms !important;
+  html[data-cover-zoom]::view-transition-new(page) {
+    animation-delay: 130ms;
+    animation-duration: 360ms;
   }
 
   /* Closing: the grid's cards are part of the page, and each has a hole
      where its cover will land. Hold the page back until the covers are
      nearly home, so no empty card frames show ahead of their pictures. */
-  html[data-cover-zoom="close"]::view-transition-new(root) {
-    animation-delay: 220ms !important;
-    animation-duration: 300ms !important;
+  html[data-cover-zoom="close"]::view-transition-new(page) {
+    animation-delay: 220ms;
+    animation-duration: 300ms;
   }
 }
 
@@ -449,25 +452,122 @@ pre::-webkit-scrollbar-thumb:hover,
   view-transition-name: nav-button;
 }
 
+.home-btn {
+  view-transition-name: nav-home;
+}
+
 ::view-transition-group(site-nav),
-::view-transition-group(nav-button) {
+::view-transition-group(nav-button),
+::view-transition-group(nav-home) {
   animation: none !important;
   z-index: 1;
 }
 
 ::view-transition-old(site-nav),
-::view-transition-old(nav-button) {
+::view-transition-old(nav-button),
+::view-transition-old(nav-home) {
   display: none !important;
 }
 
 ::view-transition-new(site-nav),
-::view-transition-new(nav-button) {
+::view-transition-new(nav-button),
+::view-transition-new(nav-home) {
   animation: none !important;
 }
 
 /* Reading a post: the background pattern is turned down behind the text */
 html:has(.thought-post) .noise-background::after {
   opacity: 0.5;
+}
+
+/* A thought's title and date travel between a list and the post. The text is
+   set at a different size, and may wrap differently, at each end, so the two
+   pictures are never scaled to fit one another: each keeps its own size, and
+   the old one fades into the new one while the pair moves. */
+[data-vt-name] {
+  view-transition-class: thought-text;
+}
+
+::view-transition-group(.thought-text) {
+  animation-duration: 440ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+::view-transition-old(.thought-text),
+::view-transition-new(.thought-text) {
+  width: auto;
+  height: auto;
+}
+
+/* The old text is gone early in the move and the new one arrives late, so
+   the two never sit on top of each other as a double image */
+::view-transition-old(.thought-text) {
+  animation-duration: 150ms;
+}
+
+::view-transition-new(.thought-text) {
+  animation-duration: 240ms;
+  animation-delay: 90ms;
+}
+
+/* The page's content is its own layer, apart from the background behind it.
+   The background keeps its plain crossfade, where the two pictures always
+   add up to one, so it never dips. The content can then be sequenced: the
+   page leaving is out before the page arriving is in, instead of both being
+   half visible on top of each other. */
+.main {
+  view-transition-name: page;
+}
+
+::view-transition-group(page) {
+  animation-duration: 0s;
+}
+
+::view-transition-old(page),
+::view-transition-new(page) {
+  /* Pages differ in height: never scale one to fit the other */
+  width: 100%;
+  height: auto;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(page) {
+  animation: page-out 130ms ease-in both;
+}
+
+::view-transition-new(page) {
+  animation: page-in 240ms ease-out 100ms both;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A cover that exists on only one of the two pages has nowhere to travel:
+   it leaves and arrives with its page, not on the long zoom timing, so it
+   never hangs over a cover that is landing in the same spot */
+::view-transition-old(.project-cover):only-child {
+  animation: cover-zoom-out 130ms linear both !important;
+}
+
+::view-transition-new(.project-cover):only-child {
+  animation: cover-zoom-in 240ms linear 100ms both !important;
+}
+
+/* Covers only move on their own when a navigation is about them (opening or
+   closing a project, home to the stuff list). On any other navigation they
+   stay part of the page, or they would linger over the page coming in.
+   Set by project-stage.ts. */
+html[data-covers-still] .project-cover {
+  view-transition-name: none !important;
 }
 
 @keyframes cover-zoom-out {

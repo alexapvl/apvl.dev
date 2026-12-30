@@ -1,16 +1,14 @@
 ---
 import { getCollection } from "astro:content";
 import ProjectCard from "./ProjectCard.astro";
-import ThoughtsTimeline from "./ThoughtsTimeline.astro";
+import HomeThoughts from "./HomeThoughts.astro";
 import SectionHeader from "./ui/SectionHeader.astro";
 import { getProjects } from "../utils/projects";
 
 const RECENT = 3;
 
 const projects = (await getProjects()).slice(0, RECENT);
-const posts = (await getCollection("thoughts", ({ data }) => !data.draft))
-  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
-  .slice(0, RECENT);
+const posts = await getCollection("thoughts", ({ data }) => !data.draft);
 ---
 
 <div class="home-recent">
@@ -43,15 +41,13 @@ const posts = (await getCollection("thoughts", ({ data }) => !data.draft))
   {
     posts.length > 0 && (
       <section class="home-section" aria-labelledby="home-thoughts">
-        <div class="home-thoughts">
-          <SectionHeader
-            title="thoughts"
-            id="home-thoughts"
-            href="/thoughts"
-            linkLabel="all thoughts"
-          />
-          <ThoughtsTimeline posts={posts} includeEmpty={false} />
-        </div>
+        <SectionHeader
+          title="thoughts"
+          id="home-thoughts"
+          href="/thoughts"
+          linkLabel="all thoughts"
+        />
+        <HomeThoughts posts={posts} />
       </section>
     )
   }
@@ -79,11 +75,6 @@ const posts = (await getCollection("thoughts", ({ data }) => !data.draft))
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-lg);
-  }
-
-  /* Header and list share the timeline's reading width */
-  .home-thoughts {
-    max-width: 44rem;
   }
 
   /* Mobile: one row you swipe through, as on /stuff */

@@ -44,6 +44,7 @@ const { title, description, image, noindex, jsonLd } = Astro.props;
 
 <script>
   import { initTheme } from "../scripts/theme";
+  import { initThoughtTransitions } from "../scripts/thought-transitions";
   import { initKeybinds } from "../scripts/keybinds";
   import { initOverlayScrollbar } from "../scripts/overlay-scrollbar";
   import { initCoverPreload } from "../scripts/cover-preload";
@@ -54,18 +55,65 @@ const { title, description, image, noindex, jsonLd } = Astro.props;
   }
 
   // Make external links in prose open in new tab
+  // Every link that leaves this site opens in a new tab: links in posts and
+  // project write-ups (written in Markdown, so they carry no target of their
+  // own), demo and source buttons, collaborators, credits. Compared by origin,
+  // so a project on a subdomain (brainlock.apvl.dev) counts as leaving too.
   function setupExternalLinks() {
-    const proseLinks = document.querySelectorAll(".prose a");
-    proseLinks.forEach((link) => {
-      const href = link.getAttribute("href");
-      if (
-        href?.startsWith("http") &&
-        !href.includes(window.location.hostname)
-      ) {
-        link.setAttribute("target", "_blank");
-        link.setAttribute("rel", "noopener noreferrer");
-      }
-    });
+    document
+      .querySelectorAll<HTMLAnchorElement>("a[href]")
+      .forEach((link) => {
+        let url: URL;
+        try {
+          url = new URL(link.href);
+        } catch {
+          return;
+        }
+        if (!/^https?:$/.test(url.protocol)) return;
+        if (url.origin === window.location.origin) return;
+
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      });
+  }
+
+  // A link to the page you are already on (the navbar's "stuff" while on
+  // /stuff, the signature on home, a footer link) does not reload it: it
+  // scrolls back to the top. Bound once, in the capture phase, so it runs
+  // before the router sees the click.
+  function setupSamePageLinks() {
+    const win = window as Window & { __samePageLinks?: boolean };
+    if (win.__samePageLinks) return;
+    win.__samePageLinks = true;
+
+    const clean = (path: string) => path.replace(/\/+$/, "") || "/";
+
+    document.addEventListener(
+      "click",
+      (event) => {
+        if (event.defaultPrevented || event.button !== 0) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+          return;
+
+        const link = (event.target as Element | null)?.closest?.("a[href]");
+        if (!(link instanceof HTMLAnchorElement)) return;
+        if (link.target === "_blank" || link.hasAttribute("download")) return;
+
+        const url = new URL(link.href);
+        if (url.origin !== window.location.origin) return;
+        if (url.hash) return; // a link to a heading on this page still jumps
+        if (clean(url.pathname) !== clean(window.location.pathname)) return;
+        if (url.search !== window.location.search) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        const reduce = window.matchMedia(
+          "(prefers-reduced-motion: reduce)"
+        ).matches;
+        window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+      },
+      true
+    );
   }
 
   function setup() {
@@ -82,6 +130,8 @@ const { title, description, image, noindex, jsonLd } = Astro.props;
 
   // Run on initial load
   setup();
+  initThoughtTransitions();
+  setupSamePageLinks();
   initCoverPreload();
 
   // Run on View Transitions navigation

@@ -9,6 +9,8 @@ const thoughts = defineCollection({
       pubDate: z.coerce.date(),
       updatedDate: z.coerce.date().optional(),
       draft: z.boolean().default(false),
+      // Shown large in the home page's thoughts section
+      featured: z.boolean().default(false),
       tags: z.array(z.string()).default([]),
       cover: image().optional(),
     }),
