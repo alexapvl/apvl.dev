@@ -1,11 +1,12 @@
 import { navigate } from "astro:transitions/client";
+import { toggle as toggleMusic } from "./music-player";
 
 // Site search: a dialog opened with Cmd/Ctrl+K, "/" or the navbar's search
 // button. It filters an index of every page that is built with the site
 // (pages/search.json.ts) and loaded the first time search is opened.
 
 export interface SearchEntry {
-  kind: "page" | "stuff" | "thought" | "social";
+  kind: "page" | "stuff" | "thought" | "social" | "action";
   title: string;
   href: string;
   description: string;
@@ -25,8 +26,15 @@ const GROUP_LABEL: Record<SearchEntry["kind"], string> = {
   stuff: "stuff",
   thought: "thoughts",
   social: "contact",
+  action: "actions",
 };
-const GROUP_ORDER: SearchEntry["kind"][] = ["page", "stuff", "thought", "social"];
+const GROUP_ORDER: SearchEntry["kind"][] = [
+  "page",
+  "stuff",
+  "thought",
+  "social",
+  "action",
+];
 
 let index: Promise<SearchEntry[]> | null = null;
 let results: Result[] = [];
@@ -261,6 +269,18 @@ async function go(result: Result | undefined) {
   }
 
   close();
+
+  // An action: run it here, there is nowhere to go
+  if (href === "action:theme") {
+    (window as any).toggleTheme?.();
+    return;
+  }
+  if (href === "action:music") {
+    await toggleMusic();
+    // Lets the navbar's music switch show whether it is playing
+    window.dispatchEvent(new CustomEvent("musicchange"));
+    return;
+  }
 
   // Another site: a new tab, like the profile links in the footer
   if (/^https?:/.test(href)) {

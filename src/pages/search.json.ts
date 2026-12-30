@@ -108,6 +108,23 @@ export const GET: APIRoute = async () => {
       tags: ["socials", "mail", "contact", "reach out"],
       text: "",
     },
+    // Things the site can do; search.ts runs them instead of following a link
+    {
+      kind: "action",
+      title: "toggle music",
+      href: "action:music",
+      description: "play or pause the background music",
+      tags: ["sound", "audio", "song", "play", "pause", "mute"],
+      text: "",
+    },
+    {
+      kind: "action",
+      title: "toggle theme",
+      href: "action:theme",
+      description: "switch between dark and light",
+      tags: ["dark", "light", "mode", "appearance", "colors"],
+      text: "",
+    },
   ];
 
   return new Response(JSON.stringify(entries), {

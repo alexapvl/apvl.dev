@@ -57,18 +57,55 @@
     box-shadow: var(--shadow-lg);
   }
 
-  /* A keyboard action: it only fades, quickly */
-  .search[open] {
-    opacity: 1;
-    transition: opacity 100ms ease-out;
+  /* Opening: it fades in and settles down a few pixels into place. Closing
+     is the same in reverse and a little quicker. `allow-discrete` keeps the
+     dialog displayed, and in the top layer, until the fade out has finished. */
+  .search,
+  .search::backdrop {
+    opacity: 0;
+    transition:
+      opacity 120ms ease-in,
+      transform 120ms ease-in,
+      display 120ms allow-discrete,
+      overlay 120ms allow-discrete;
+  }
 
-    @starting-style {
+  .search {
+    transform: translateY(-6px) scale(0.98);
+    transform-origin: top center;
+  }
+
+  .search[open],
+  .search[open]::backdrop {
+    opacity: 1;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .search[open] {
+    transform: none;
+  }
+
+  @starting-style {
+    .search[open],
+    .search[open]::backdrop {
       opacity: 0;
+    }
+
+    .search[open] {
+      transform: translateY(-6px) scale(0.98);
     }
   }
 
   .search::backdrop {
     background-color: color-mix(in srgb, var(--color-bg) 55%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .search,
+    .search::backdrop {
+      transition-duration: 0ms !important;
+    }
   }
 
   /* The page behind stays where it is while search is open */
