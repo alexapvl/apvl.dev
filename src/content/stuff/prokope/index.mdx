@@ -1,0 +1,34 @@
+---
+title: "Prokope"
+description: "watch-first strength logger for Apple Watch and iPhone that follows your program's progression rule"
+pubDate: 2026-10-22
+role: owner
+lastTouched: 2026-11-13
+demo: "https://prokope.apvl.dev"
+tech: ["swift", "swiftui", "watchos", "healthkit", "watchconnectivity"]
+cover: "./cover.webp"
+---
+
+[Prokope](https://prokope.apvl.dev) is a strength logger for Apple Watch and iPhone. You plan on the phone and log on the watch, and it follows your program's progression rule so you don't have to remember last week's weights. The name is Greek, προκοπή: progress, moving forward.
+
+the watch opens on today's workout with every set already filled in. you turn the Crown to correct the weight or the reps, and the weight goes up when a set gets easy.
+
+it is in a small TestFlight beta right now and needs iOS 26.
+
+### Features
+
+- **Logging on the wrist** - guided warm-up, prefilled sets, Crown input in 0.25 kg steps, rest timer, drop sets, swaps and a summary
+- **Timed sets and cardio** - 5 seconds to get set, and a timed set stops on its own when you come off
+- **The rule** - past 9 clean reps the next set goes one step heavier, under 5 on the first set it drops a step, and after 3 sessions at the same weight it tells you to add reps
+- **iPhone app** - today with a week strip, exercises on a tappable muscle map, history as a list or a calendar, monthly reports and a Live Activity
+- **Body tracking** - body weight from Apple Health and measurements placed on a body figure
+- **Program builder** - build or edit a program over a catalog of 179 exercises, or open a program file shared from Files, AirDrop or an AI chat
+- **Agent skill** - a skill that interviews you, writes the program, and later reviews your export for stalls, attendance and measurements
+
+### Technical Details
+
+- written in Swift 6 with strict concurrency and SwiftUI on both devices. models, the progression engine, reports and the exercise catalog live in one Swift package with unit tests.
+- no backend and no account. data is one JSON file per device; the iPhone is the source of truth and the watch keeps a trimmed copy, synced over WatchConnectivity.
+- every session on the watch runs as an Apple Health workout, and a run plus lifting day is saved as two.
+- programs and exports are plain, versioned JSON. the export lands in iCloud Drive as one latest file plus one per month, which is what the agent skill reads.
+- debug builds install as a separate app with their own data and never write to Health.
