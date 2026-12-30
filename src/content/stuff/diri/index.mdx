@@ -1,28 +1,42 @@
 ---
 title: "diri"
-description: "native workspace for coding agents - run them in parallel, review in place"
+description: "native app for coding agents - the real Claude Code, Codex, Gemini and others side by side, in chats and real terminals"
 pubDate: 2026-08-12
 role: contributor
-lastTouched: 2026-09-01
+lastTouched: 2026-12-30
 github: "https://github.com/cristicretu/diri"
 demo: "https://diri.sh"
-tech: ["rust", "gpui", "macos", "mcp"]
+tech: ["odin", "metal", "macos", "windows", "ios", "mcp"]
 collaborators:
   - name: "Cristian"
     url: "https://cretu.dev"
 cover: "./cover.webp"
 ---
 
-[diri](https://diri.sh) is a native workspace for coding agents. You run Claude Code, Codex, Cursor, Gemini, and other terminal agents side by side, each in its own git worktree, and review the diff in place. [Cristian](https://cretu.dev) built it in Rust and GPUI.
+[diri](https://diri.sh) is a native app for coding agents. You run the real Claude Code, Codex, Gemini and 18 other agents on your own accounts, in chats and real terminals side by side, and they keep running through updates. It is free and open source.
 
-I use it every day, and I am responsible for the Cursor integration.
+[Cristian](https://cretu.dev) first built it in Rust and GPUI. in December 2026 he rewrote it in Odin, rendering through Metal on the Mac, and it now runs on macOS, Linux and Windows, with an iPhone app in beta.
 
-the rest came from the same daily use: the menu bar did not match the rest of the app, and a few windowing bugs showed up once I started leaving Diri open across monitors.
+I use it every day, and most of what I send comes out of that: something is missing or feels off while I work, so I fix it. that is 85 merged pull requests so far, starting with the Cursor integration in August 2026.
 
 ### Contributions
 
-- **Cursor integration** - wired Cursor into Dirijor through a session-local plugin dir (MCP tools and hooks), since Cursor has no `--mcp-config`. later I stopped new chats from getting stuck as `Cursor Agent - Ready`, and made a turn go idle when it actually ends.
-- **Menu bar inbox** - rebuilt the menu-bar panel as a compact sidebar: projects, sessions, New Agent, settings. opening it does not steal focus from whatever you are in.
+- **Windows** - the native Windows desktop app: ConPTY sessions, WSL hosts and signed updates. after the rewrite, shortcuts, PowerShell sign-in, the update takeover, and using a Windows PC as a remote host.
+- **Cursor** - wired Cursor into Dirijor through a session-local plugin dir (MCP tools and hooks), since Cursor has no `--mcp-config`. later: chats named from the first prompt, idle when a turn really ends, billed usage in account totals, and no false notifications.
+- **iPhone app** - notes on the phone and a sidebar that mirrors the Mac, scrolling full-screen agents, typed answers, code blocks that wrap, "/" commands, pasted pictures and quoting.
+- **Chat** - message bubbles, a composer that grows, wrapping code blocks and table cells, question cards, dropped files, and quotes numbered together with images.
+- **Sessions and sidebar** - swipe to mark read or unread, drag to Settled, a session's parent and children highlighted, ⌘K that finds sessions in collapsed projects, and a sidebar that scrolls and previews in an unfocused window.
+- **Computer use** - a setting that lets agents bring a window forward, driving the browser profile you asked for, screenshots that no longer shrink the page, and reading pages after they render.
+- **Agents working together** - an agent can steer its child's running turn, and diri asks you before an agent runs a destructive app action.
+- **Usage** - compare usage periods on an animated chart, and share your usage as a card rendered on device.
+- **Notes and to-dos** - smooth scrolling, ⌘B, opening the note named on the To-dos page, and `delete_note` for agents.
+- **Terminals** - shell job tracking, ⌘J opens a shell in a split, closing a terminal ends what runs in it, and the inspector's shortcuts and prompt.
+
+### From the Rust days
+
+this work shipped in the first version and went away with the rewrite:
+
+- **Menu bar inbox** - rebuilt the menu-bar panel as a compact sidebar: projects, sessions, New Agent, settings. opening it did not steal focus from whatever you were in.
 - **Visible-but-unfocused terminals** - a Diri window left on another monitor used to freeze because repaints were gated on OS focus, not visibility.
 - **Shared color environment** - one `TERM` / `COLORTERM` assertion for agents, local shells, and remote shells so they do not drift.
 - **Untinted menu extra** - AppKit was tinting the status item against the app appearance, which painted the mark black on a dark menu bar during notifications.
