@@ -170,6 +170,14 @@ const rolesInUse = PROJECT_ROLES.filter((role) =>
     .stuff-item[hidden] {
       display: none;
     }
+
+    /* Room for the last card to reach the left edge too, so a long swipe
+       snaps the same way there (see scripts/stuff-loop.ts) */
+    .stuff-grid[data-loop]::after {
+      content: "";
+      order: 999;
+      flex: 0 0 calc(18% - var(--space-md));
+    }
   }
 
   .stuff-empty {

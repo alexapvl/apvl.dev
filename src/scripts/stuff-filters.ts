@@ -1,4 +1,5 @@
 import type { ProjectRole } from "../utils/project-status";
+import { centreStuffRow, initStuffLoop } from "./stuff-loop";
 
 type RoleFilter = "all" | ProjectRole;
 
@@ -103,7 +104,9 @@ function setupPopstateListener() {
   window.addEventListener("popstate", () => {
     if (!isStuffPage()) return;
     const root = document.querySelector<HTMLElement>("[data-stuff-filters]");
-    if (root) applyFilters(root);
+    if (!root) return;
+    applyFilters(root);
+    centreStuffRow(true);
   });
 }
 
@@ -123,7 +126,9 @@ export function initStuffFilters() {
 
     updateUrl(nextRole);
     applyFilters(root);
+    centreStuffRow(true);
   });
 
   applyFilters(root);
+  initStuffLoop();
 }

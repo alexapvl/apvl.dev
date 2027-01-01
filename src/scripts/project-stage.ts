@@ -2,6 +2,7 @@ import { navigate } from "astro:transitions/client";
 import { prefetch } from "astro:prefetch";
 import { createSwipeGestures } from "./swipe-gestures";
 import { getRememberedRole, initStuffFilters } from "./stuff-filters";
+import { centreStuffRow } from "./stuff-loop";
 
 // The project stage: one strip holding every project's cover, with the current
 // one centred. The strip element persists across project pages, so moving to
@@ -441,6 +442,8 @@ function revealLastCard() {
   // Instant: this runs before the view transition captures the new page
   if (!visible) {
     card.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+    // Deal the phone's row out around it now, not in the middle of the animation
+    centreStuffRow();
   }
 }
 
