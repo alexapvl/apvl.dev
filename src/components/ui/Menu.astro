@@ -1,0 +1,164 @@
+---
+// A button that opens a small list of choices under it.
+//
+// With a mouse it is open while hovered. By touch or keyboard the button
+// opens it, and a tap elsewhere or Escape closes it. Built on the native
+// popover, so it works before any script runs.
+//
+//   <Menu id="sort-menu" label="sort projects">
+//     <Fragment slot="trigger">sort</Fragment>
+//     <MenuItem>newest</MenuItem>
+//   </Menu>
+
+interface Props {
+  /** Unique on the page. */
+  id: string;
+  /** What the list is for, read out by screen readers. */
+  label: string;
+}
+
+const { id, label } = Astro.props;
+---
+
+<div class="menu" data-menu>
+  <button
+    type="button"
+    class="menu-trigger"
+    popovertarget={id}
+    popovertargetaction="show"
+    aria-haspopup="true"
+    aria-expanded="false"
+    style={`anchor-name: --${id}`}
+    data-menu-trigger
+  >
+    <slot name="trigger" />
+  </button>
+
+  <div
+    id={id}
+    class="menu-panel"
+    popover
+    role="group"
+    aria-label={label}
+    style={`position-anchor: --${id}`}
+    data-menu-panel
+  >
+    <slot />
+  </div>
+</div>
+
+<script>
+  import { initMenus } from "./menu";
+
+  initMenus();
+</script>
+
+<style>
+  .menu {
+    position: relative;
+  }
+
+  .menu-trigger {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-xs) var(--space-md);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+    background-color: color-mix(
+      in srgb,
+      var(--color-bg-secondary) 60%,
+      transparent
+    );
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: color var(--transition-fast);
+  }
+
+  .menu-trigger:hover,
+  .menu-trigger[aria-expanded="true"] {
+    color: var(--color-accent);
+  }
+
+  /* Closed by default without relying on :popover-open, which browsers
+     without the Popover API do not understand. */
+  .menu-panel {
+    display: none;
+    flex-direction: column;
+    padding: var(--space-xs);
+    color: inherit;
+    background-color: color-mix(
+      in srgb,
+      var(--color-bg-secondary) 95%,
+      transparent
+    );
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+
+    /* Without the Popover API: under the button, inside .menu */
+    position: absolute;
+    top: calc(100% + var(--space-xs));
+    right: 0;
+    z-index: var(--z-header);
+    min-width: 100%;
+
+    /* Closed state, which opening animates from and closing animates to:
+       it grows out of the button's corner. Closing is the quicker of the two.
+       `allow-discrete` keeps the panel displayed until the fade has finished. */
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+    transform-origin: top right;
+    transition:
+      opacity 100ms ease-out,
+      transform 100ms ease-out,
+      display 100ms allow-discrete,
+      overlay 100ms allow-discrete;
+  }
+
+  .menu-panel.is-open {
+    display: flex;
+    opacity: 1;
+    transform: none;
+  }
+
+  .menu-panel:popover-open {
+    display: flex;
+    /* In the top layer: undo the popover defaults; menu.ts places it */
+    inset: auto;
+    margin: 0;
+    overflow: visible;
+
+    opacity: 1;
+    transform: none;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  @starting-style {
+    .menu-panel:popover-open {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.97);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .menu-panel {
+      transform: none;
+      transition: none;
+    }
+  }
+
+  /* Where anchor positioning exists, CSS keeps it under the button */
+  @supports (anchor-name: --a) {
+    .menu-panel:popover-open {
+      top: calc(anchor(bottom) + var(--space-xs));
+      right: anchor(right);
+      min-width: anchor-size(width);
+    }
+  }
+</style>

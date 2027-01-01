@@ -27,7 +27,13 @@ const credits = [
     website: "https://rauno.me",
     inspiration: "attention to detail and craft",
   },
+  {
+    name: "Cheng Lou",
+    website: "https://chenglou.me/",
+    inspiration: "stuff page: cover grid that opens into a strip of projects",
+  },
 ];
+import TextLink from "../components/ui/TextLink.astro";
 ---
 
 <BaseLayout
@@ -44,9 +50,9 @@ const credits = [
       {
         credits.map(({ name, website, inspiration }) => (
           <li>
-            <a href={website} target="_blank" rel="noopener noreferrer">
+            <TextLink href={website} external class="credit-link">
               {name}
-            </a>
+            </TextLink>
             <span class="credit-note">{inspiration}</span>
           </li>
         ))
@@ -69,17 +75,8 @@ const credits = [
     gap: var(--space-xs);
   }
 
-  .credits-list a {
+  .credit-link {
     font-size: var(--font-size-lg);
-    color: var(--color-text);
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 5px;
-    transition: color var(--transition-fast);
-  }
-
-  .credits-list a:hover {
-    color: var(--color-accent);
   }
 
   .credit-note {

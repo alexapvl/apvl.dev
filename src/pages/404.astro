@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import TextLink from "../components/ui/TextLink.astro";
 ---
 
 <BaseLayout
@@ -11,22 +12,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     <header class="page-header">
       <h1 class="page-title">404 not found</h1>
       <p class="page-description">
-        when in doubt, return <a href="/" class="home-link">/home</a>
+        when in doubt, return <TextLink href="/" tone="secondary">/home</TextLink>
       </p>
     </header>
   </section>
 </BaseLayout>
 
-<style>
-  .home-link {
-    color: var(--color-text-secondary);
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 5px;
-    transition: opacity var(--transition-fast);
-  }
-
-  .home-link:hover {
-    opacity: 0.8;
-  }
-</style>

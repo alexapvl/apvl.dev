@@ -1,0 +1,220 @@
+---
+// Top navigation on desktop, pinned to the top of the window: pages on the
+// left, search and the music and theme switches on the right. Phones use the menu
+// button and bottom sheet (MobileNav) instead.
+
+const links = [
+  { href: "/", label: "home" },
+  { href: "/stuff", label: "stuff" },
+  { href: "/thoughts", label: "thoughts" },
+];
+
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const isCurrent = (href: string) =>
+  href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`);
+---
+
+<div class="site-nav-fade" aria-hidden="true"></div>
+<header class="site-nav">
+  <div class="site-nav-inner">
+    <nav class="site-nav-pages" aria-label="pages">
+      {
+        links.map((link) => (
+          <a
+            href={link.href}
+            class="site-nav-link"
+            aria-current={isCurrent(link.href) ? "page" : undefined}
+          >
+            {link.label}
+          </a>
+        ))
+      }
+    </nav>
+    <div class="site-nav-switches">
+      <button
+        type="button"
+        class="site-nav-switch"
+        data-search-open
+        aria-label="Search"
+        aria-keyshortcuts="Meta+K /"
+        title="search (/)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="site-nav-switch"
+        data-nav-action="music"
+        data-music-switch
+        aria-pressed="false"
+        aria-label="Toggle music"
+        title="music (m)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 18V5l12-2v13"></path>
+          <circle cx="6" cy="18" r="3"></circle>
+          <circle cx="18" cy="16" r="3"></circle>
+          <path class="switch-off-mark" d="M3 3l18 18"></path>
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="site-nav-switch"
+        data-nav-action="theme"
+        aria-label="Toggle theme"
+        title="theme (0)"
+      >
+        <svg class="theme-icon-dark" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+        <svg class="theme-icon-light" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path
+            d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+          ></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<script>
+  import { isPlaying } from "../scripts/music-player";
+
+  // Keeps the two switches showing the current state. The clicks themselves
+  // are handled with the keyboard shortcuts in scripts/keybinds.ts.
+  function syncSwitches() {
+    // The theme icon follows data-theme in CSS; only music needs syncing
+    const playing = isPlaying();
+    document.querySelectorAll("[data-music-switch]").forEach((button) => {
+      button.setAttribute("aria-pressed", playing ? "true" : "false");
+    });
+  }
+
+  if (!(window as any).__navSwitchesBound) {
+    (window as any).__navSwitchesBound = true;
+    window.addEventListener("musicchange", syncSwitches);
+    document.addEventListener("astro:page-load", syncSwitches);
+  }
+  syncSwitches();
+</script>
+
+<style>
+  /* Pinned to the top of the window; its content keeps one width on every page */
+  .site-nav {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-header);
+    width: 100%;
+  }
+
+  /* No bar and no tint: whatever scrolls up is blurred away before it
+     reaches the links, and the blur eases out below them, so the page's
+     background carries on untouched behind the navbar.
+     Its own element, outside .site-nav: that one has a view-transition-name,
+     which stops a backdrop blur inside it from seeing the page. */
+  .site-nav-fade {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 7rem;
+    z-index: calc(var(--z-header) - 1);
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(40px);
+    backdrop-filter: blur(40px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent);
+    mask-image: linear-gradient(to bottom, #000 45%, transparent);
+  }
+
+  .site-nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-lg);
+    max-width: var(--max-width-site);
+    margin-inline: auto;
+    padding: var(--space-md) var(--space-lg);
+    font-size: var(--font-size-sm);
+  }
+
+  .site-nav-pages,
+  .site-nav-switches {
+    display: flex;
+    align-items: center;
+    gap: var(--space-lg);
+  }
+
+  .site-nav-switches {
+    gap: var(--space-md);
+  }
+
+  .site-nav-link {
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+  }
+
+  .site-nav-link:hover {
+    text-decoration-line: underline;
+  }
+
+  /* The page you are on is in the main text colour */
+  .site-nav-link[aria-current="page"] {
+    color: var(--color-text);
+  }
+
+  .site-nav-switch {
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+    color: var(--color-text-secondary);
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: color var(--transition-fast);
+  }
+
+  .site-nav-switch:hover {
+    color: var(--color-text);
+  }
+
+  .site-nav-switch svg {
+    grid-area: 1 / 1;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Music: struck through while off, plain and bright while playing */
+  .site-nav-switch[aria-pressed="true"] {
+    color: var(--color-text);
+  }
+
+  .site-nav-switch[aria-pressed="true"] .switch-off-mark {
+    display: none;
+  }
+
+  /* Theme: the moon in dark, the sun in light */
+  .theme-icon-light,
+  :global([data-theme="light"]) .theme-icon-dark {
+    display: none;
+  }
+
+  :global([data-theme="light"]) .theme-icon-light {
+    display: block;
+  }
+
+  @media (max-width: 640px) {
+    .site-nav,
+    .site-nav-fade {
+      display: none;
+    }
+  }
+</style>

@@ -1,23 +1,12 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import ProjectCard from "../../components/ProjectCard.astro";
-import { projectMeta } from "../../data/project-meta";
-import { getActivityTimestamp, PROJECT_ROLES } from "../../utils/project-status";
-import { getCollection } from "astro:content";
+import Menu from "../../components/ui/Menu.astro";
+import MenuItem from "../../components/ui/MenuItem.astro";
+import { PROJECT_ROLES } from "../../utils/project-status";
+import { getProjects } from "../../utils/projects";
 
-const projects = (await getCollection("stuff")).sort(
-  (a, b) =>
-    getActivityTimestamp(
-      b.data.pubDate,
-      b.data.lastTouched,
-      projectMeta[b.slug]
-    ) -
-    getActivityTimestamp(
-      a.data.pubDate,
-      a.data.lastTouched,
-      projectMeta[a.slug]
-    )
-);
+const projects = await getProjects();
 
 const rolesInUse = PROJECT_ROLES.filter((role) =>
   projects.some((project) => project.data.role === role)
@@ -29,43 +18,38 @@ const rolesInUse = PROJECT_ROLES.filter((role) =>
   description="Projects and software I've built or contributed to building."
 >
   <section
-    class="page"
+    class="page stuff-page"
     data-stuff-filters
     data-stuff-roles={rolesInUse.join(",")}
   >
-    <header class="page-header">
+    <header class="page-header stuff-header">
       <h1 class="page-title">stuff</h1>
-      <p class="page-description">it all started with a 'what if?'.</p>
 
       {
         projects.length > 0 && (
-          <nav class="stuff-toolbar" aria-label="filter projects">
-            <button
-              type="button"
-              class="toolbar-btn"
-              data-stuff-role="all"
-              aria-pressed="true"
-            >
+          <Menu id="stuff-filter-menu" label="filter projects">
+            <Fragment slot="trigger">
+              <span>filter</span>
+              <span class="filter-current" data-stuff-current>
+                all
+              </span>
+            </Fragment>
+
+            <MenuItem data-stuff-role="all" aria-pressed="true">
               all
-            </button>
+            </MenuItem>
             {
               rolesInUse.map((role) => (
-                <>
-                  <span class="toolbar-sep" aria-hidden="true">·</span>
-                  <button
-                    type="button"
-                    class="toolbar-btn"
-                    data-stuff-role={role}
-                    aria-pressed="false"
-                  >
-                    {role}
-                  </button>
-                </>
+                <MenuItem data-stuff-role={role} aria-pressed="false">
+                  {role}
+                </MenuItem>
               ))
             }
-          </nav>
+          </Menu>
         )
       }
+
+      <p class="page-description">it all started with a 'what if?'.</p>
     </header>
 
     {
@@ -84,12 +68,8 @@ const rolesInUse = PROJECT_ROLES.filter((role) =>
                   <ProjectCard
                     title={project.data.title}
                     description={project.data.description}
-                    tech={project.data.tech}
-                    github={project.data.github}
                     slug={project.slug}
-                    role={project.data.role}
-                    lastTouched={project.data.lastTouched}
-                    repoMeta={projectMeta[project.slug]}
+                    cover={project.data.cover}
                   />
                 </div>
               ))
@@ -107,60 +87,40 @@ const rolesInUse = PROJECT_ROLES.filter((role) =>
 
 <script>
   import { initStuffFilters } from "../../scripts/stuff-filters";
-  import { initRelativeTimes } from "../../scripts/relative-time";
+  import { initProjectStage } from "../../scripts/project-stage";
 
   function setup() {
     initStuffFilters();
-    initRelativeTimes();
   }
+
+  // Needed here too: it picks which card's cover grows into the project page
+  initProjectStage();
 
   setup();
   document.addEventListener("astro:page-load", setup);
 </script>
 
 <style>
-  .page-header:has(.stuff-toolbar) {
+  /* Title on the left, filter on the same line at the right */
+  .stuff-header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: var(--space-md);
     margin-bottom: var(--space-lg);
   }
 
-  .page-description {
+  .stuff-header .page-title {
     margin-bottom: 0;
   }
 
-  .stuff-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.28em;
-    margin-top: 0.4em;
-    font-size: 0.7rem;
-    color: var(--color-text-muted);
-    line-height: 1.3;
+  .page-description {
+    grid-column: 1 / -1;
+    margin-top: var(--space-sm);
+    margin-bottom: 0;
   }
 
-  .toolbar-sep {
-    font-size: 1.2em;
-    opacity: 0.4;
-    user-select: none;
-  }
-
-  .toolbar-btn {
-    font-family: inherit;
-    font-size: inherit;
-    line-height: inherit;
-    color: var(--color-text-muted);
-    background: none;
-    border: none;
-    padding: 0;
-    cursor: pointer;
-    transition: color var(--transition-fast);
-  }
-
-  .toolbar-btn:hover {
-    color: var(--color-text-secondary);
-  }
-
-  .toolbar-btn.is-active {
+  .filter-current {
     color: var(--color-accent);
   }
 
@@ -168,10 +128,56 @@ const rolesInUse = PROJECT_ROLES.filter((role) =>
     margin-bottom: var(--space-2xl);
   }
 
+  /* The one page wider than the reading column, so cards can sit three across */
+  .stuff-page {
+    max-width: var(--max-width-site);
+  }
+
   .stuff-grid {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-lg);
+  }
+
+  @media (max-width: 900px) {
+    .stuff-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Mobile: one row you swipe through, snapping card by card */
+  @media (max-width: 640px) {
+    .stuff-grid {
+      display: flex;
+      gap: var(--space-md);
+      margin-inline: calc(-1 * var(--space-md));
+      padding-inline: var(--space-md);
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--space-md);
+      scrollbar-width: none;
+    }
+
+    .stuff-grid::-webkit-scrollbar {
+      display: none;
+    }
+
+    .stuff-item {
+      flex: 0 0 82%;
+      scroll-snap-align: start;
+    }
+
+    .stuff-item[hidden] {
+      display: none;
+    }
+
+    /* Room for the last card to reach the left edge too, so a long swipe
+       snaps the same way there (see scripts/stuff-loop.ts) */
+    .stuff-grid[data-loop]::after {
+      content: "";
+      order: 999;
+      flex: 0 0 calc(18% - var(--space-md));
+    }
   }
 
   .stuff-empty {

@@ -1,0 +1,88 @@
+---
+// One entry on a Timeline: a short marker (the day), a linked title and a
+// description. The default slot goes under the description (tags).
+
+interface Props {
+  href: string;
+  title: string;
+  description?: string;
+  /** Short text before the title, e.g. the day of the month */
+  marker: string;
+  /** Machine-readable date for the marker */
+  datetime?: string;
+  /** Marks the title (and `<name>-date` the marker) so a script can name
+      them for a view transition when this entry is opened */
+  transitionName?: string;
+}
+
+const { href, title, description, marker, datetime, transitionName } =
+  Astro.props;
+
+---
+
+<article class="timeline-item">
+  <a href={href} class="timeline-link">
+    <time
+      datetime={datetime}
+      class="timeline-marker"
+      data-vt-name={transitionName && `${transitionName}-date`}>{marker}</time
+    >
+    <h3 class="timeline-title" data-vt-name={transitionName}>{title}</h3>
+  </a>
+  {description && <p class="timeline-description">{description}</p>}
+  {
+    Astro.slots.has("default") && (
+      <div class="timeline-extra">
+        <slot />
+      </div>
+    )
+  }
+</article>
+
+<style>
+  .timeline-link {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-md);
+    text-decoration: none;
+  }
+
+  .timeline-marker {
+    flex-shrink: 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timeline-title {
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+    line-height: 1.5rem;
+    color: var(--color-text);
+    transition: color var(--transition-fast);
+  }
+
+  .timeline-link:hover .timeline-title {
+    color: var(--color-accent);
+  }
+
+  /* Indented under the title, past the marker */
+  .timeline-description,
+  .timeline-extra {
+    margin-left: calc(2ch * 0.875 + var(--space-md));
+  }
+
+  .timeline-description {
+    margin-top: var(--space-xs);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+    line-height: var(--leading-relaxed);
+  }
+
+  .timeline-extra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    margin-top: var(--space-sm);
+  }
+</style>

@@ -1,0 +1,40 @@
+---
+// One choice inside a Menu. Choosing it closes the menu. Extra attributes
+// (data-*, aria-pressed...) are passed through to the button; add the class
+// `is-active` to mark the current choice.
+
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"button">;
+
+const { class: className, ...attrs } = Astro.props;
+---
+
+<button type="button" class:list={["menu-item", className]} data-menu-item {...attrs}>
+  <slot />
+</button>
+
+<style>
+  .menu-item {
+    padding: var(--space-xs) var(--space-md);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+    /* The panel hangs from the button's right edge, so the text lines up there */
+    text-align: right;
+    white-space: nowrap;
+    background: none;
+    border: 0;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+
+  .menu-item:hover {
+    color: var(--color-text);
+    background-color: color-mix(in srgb, var(--color-text) 6%, transparent);
+  }
+
+  .menu-item.is-active {
+    color: var(--color-accent);
+  }
+</style>

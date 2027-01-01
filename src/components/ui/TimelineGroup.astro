@@ -1,0 +1,109 @@
+---
+// One period on a Timeline (a month): its label on the left of the rail and
+// its items on the right. `heading` adds a small label above it (the year).
+
+interface Props {
+  label: string;
+  heading?: string | number;
+  /** Nothing happened in this period: shown as a faint label and a tick */
+  empty?: boolean;
+}
+
+const { label, heading, empty = false } = Astro.props;
+---
+
+{
+  heading !== undefined && (
+    <li class="timeline-heading" aria-hidden="true">
+      <span class="timeline-heading-label">{heading}</span>
+    </li>
+  )
+}
+<li
+  class:list={["timeline-group", { "is-empty": empty }]}
+  aria-hidden={empty ? "true" : undefined}
+>
+  <span class="timeline-label">{label}</span>
+  <div class="timeline-items">
+    <slot />
+  </div>
+</li>
+
+<style>
+  /* One row: the label, the rail, then the items */
+  .timeline-group,
+  .timeline-heading {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--timeline-label-width) 1fr;
+    column-gap: calc(var(--timeline-rail-gap) * 2);
+  }
+
+  /* The rail, drawn per row so it runs unbroken down the list */
+  .timeline-group::before,
+  .timeline-heading::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--timeline-label-width) + var(--timeline-rail-gap));
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background-color: var(--color-border);
+  }
+
+  /* A tick on the rail for every period; a dot when it has items */
+  .timeline-group::after {
+    content: "";
+    position: absolute;
+    left: calc(var(--timeline-label-width) + var(--timeline-rail-gap) - 3px);
+    top: 0.75em;
+    width: 7px;
+    height: 1px;
+    background-color: var(--color-border);
+  }
+
+  .timeline-group:not(.is-empty)::after {
+    left: calc(var(--timeline-label-width) + var(--timeline-rail-gap) - 4px);
+    top: calc(0.75em - 4px);
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background-color: var(--color-accent);
+    box-shadow: 0 0 0 4px
+      color-mix(in srgb, var(--color-accent) 20%, transparent);
+  }
+
+  .timeline-label,
+  .timeline-heading-label {
+    font-size: var(--font-size-sm);
+    line-height: 1.5rem;
+    text-align: right;
+    color: var(--color-text);
+  }
+
+  .timeline-heading-label {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+    padding-bottom: var(--space-sm);
+  }
+
+  .timeline-group.is-empty {
+    min-height: 1.75rem;
+  }
+
+  .timeline-group.is-empty .timeline-label {
+    color: var(--color-text-muted);
+    opacity: 0.6;
+  }
+
+  .timeline-items {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+    min-width: 0;
+  }
+
+  .timeline-group:not(.is-empty) .timeline-items {
+    padding-bottom: var(--space-xl);
+  }
+</style>

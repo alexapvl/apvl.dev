@@ -1,0 +1,107 @@
+---
+import { getCollection } from "astro:content";
+import ProjectCard from "./ProjectCard.astro";
+import HomeThoughts from "./HomeThoughts.astro";
+import SectionHeader from "./ui/SectionHeader.astro";
+import { getProjects } from "../utils/projects";
+
+const RECENT = 3;
+
+const projects = (await getProjects()).slice(0, RECENT);
+const posts = await getCollection("thoughts", ({ data }) => !data.draft);
+---
+
+<div class="home-recent">
+  {
+    projects.length > 0 && (
+      <section class="home-section" aria-labelledby="home-stuff">
+        <SectionHeader
+          title="stuff"
+          id="home-stuff"
+          href="/stuff"
+          linkLabel="all stuff"
+        />
+
+        <div class="home-stuff">
+          {projects.map((project) => (
+            <div class="home-stuff-item">
+              <ProjectCard
+                title={project.data.title}
+                description={project.data.description}
+                slug={project.slug}
+                cover={project.data.cover}
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    posts.length > 0 && (
+      <section class="home-section" aria-labelledby="home-thoughts">
+        <SectionHeader
+          title="thoughts"
+          id="home-thoughts"
+          href="/thoughts"
+          linkLabel="all thoughts"
+        />
+        <HomeThoughts posts={posts} />
+      </section>
+    )
+  }
+</div>
+
+<script>
+  import { initProjectStage } from "../scripts/project-stage";
+
+  // So a cover clicked here grows into its project page, as it does on /stuff
+  initProjectStage();
+</script>
+
+<style>
+  /* Same frame as the hero above it and as /stuff */
+  .home-recent {
+    max-width: var(--max-width-site);
+    margin: 0 auto;
+    padding: 0 var(--space-lg) var(--space-3xl);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3xl);
+  }
+
+  .home-stuff {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-lg);
+  }
+
+  /* Mobile: one row you swipe through, as on /stuff */
+  @media (max-width: 640px) {
+    .home-recent {
+      padding: 0 var(--space-md) var(--space-xl);
+      gap: var(--space-2xl);
+    }
+
+    .home-stuff {
+      display: flex;
+      gap: var(--space-md);
+      margin-inline: calc(-1 * var(--space-md));
+      padding-inline: var(--space-md);
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--space-md);
+      scrollbar-width: none;
+    }
+
+    .home-stuff::-webkit-scrollbar {
+      display: none;
+    }
+
+    .home-stuff-item {
+      flex: 0 0 82%;
+      scroll-snap-align: start;
+    }
+  }
+</style>

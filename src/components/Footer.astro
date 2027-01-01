@@ -1,44 +1,149 @@
 ---
+// Site footer: the signature mark, then where to go on the site, where to
+// find Alex elsewhere, and what the site itself is made of.
+import Socials from "./Socials.astro";
+
 const currentYear = new Date().getFullYear();
 ---
 
-<!-- Credits - at the bottom of the page -->
 <footer class="footer">
-  <p class="credits">
-    &copy; {currentYear} alexapvl / <a href="/credits" class="credits-link"
-      >credits</a
-    > / <a href="https://github.com/alexapvl/apvl.dev" class="credits-link"
-      >source</a
-    >
-  </p>
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <a href="/" class="footer-mark" aria-label="home">
+        <svg viewBox="0 0 265.21 287.08" aria-hidden="true">
+          <path
+            d="M29.32,286.69L65.02,13.22c11.35,33.6,29.87,82.3,59.08,138.12,35.37,67.59,64.75,104.23,54.02,116.11-6.62,7.33-20.34-3.05-110.27-35.78C30.1,217.93,3.24,209.11,3,195.49c-.08-4.63,2.97-6.65,17.1-20.9,30.25-30.51,35.08-40.24,42.24-38.41,5.58,1.43,6.5,8.33,15.71,35.56,10.12,29.91,15.27,44.87,19.96,44.96,11.47.22,19.22-66.1,26.09-65.37,6.82.73,3.82,57.29,10.23,58,3.94.43,9.85-20.5,16.24-50.13,2-1.48,4.73-3.19,8.22-4.56,5.36-2.11,10.16-2.5,13.29-2.49,30.2-48.29,60.4-96.57,90.59-144.86"
+            fill="none"
+            stroke="currentColor"
+            stroke-miterlimit="10"
+            stroke-width="6"></path>
+        </svg>
+      </a>
+      <p class="footer-copyright">&copy; {currentYear} alexapvl</p>
+    </div>
+
+    <nav class="footer-group" aria-label="site">
+      <h2 class="footer-heading">here</h2>
+      <ul class="footer-list">
+        <li><a href="/" class="footer-link">home</a></li>
+        <li><a href="/stuff" class="footer-link">stuff</a></li>
+        <li><a href="/thoughts" class="footer-link">thoughts</a></li>
+      </ul>
+    </nav>
+
+    <div class="footer-group">
+      <h2 class="footer-heading">elsewhere</h2>
+      <div class="footer-socials">
+        <Socials />
+      </div>
+    </div>
+
+    <div class="footer-group">
+      <h2 class="footer-heading">other</h2>
+      <ul class="footer-list">
+        <li><a href="/credits" class="footer-link">credits</a></li>
+        <li>
+          <a
+            href="https://github.com/alexapvl/apvl.dev"
+            class="footer-link"
+            target="_blank"
+            rel="noopener noreferrer">source</a
+          >
+        </li>
+      </ul>
+    </div>
+  </div>
+
 </footer>
 
 <style>
   .footer {
     width: 100%;
-    padding: var(--space-xl) var(--space-lg);
+    max-width: var(--max-width-site);
+    margin-inline: auto;
     margin-top: auto;
-  }
-
-  .credits {
+    padding: var(--space-2xl) var(--space-lg) var(--space-2xl);
     font-size: var(--font-size-sm);
     color: var(--color-text-muted);
-    opacity: 0.7;
   }
 
-  .credits-link {
+  .footer-inner {
+    display: grid;
+    grid-template-columns: 1fr repeat(3, auto);
+    column-gap: var(--space-3xl);
+    row-gap: var(--space-xl);
+    padding-top: var(--space-xl);
+    border-top: 1px solid var(--color-border);
+  }
+
+  /* Signature with the copyright under it, in the first column */
+  .footer-brand {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-md);
+  }
+
+  .footer-mark {
+    width: 40px;
+    color: var(--color-text-secondary);
+  }
+
+  .footer-mark svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .footer-heading {
+    font-size: var(--font-size-xs);
+    font-weight: 400;
     color: var(--color-text-muted);
-    text-decoration: none;
-    transition: color var(--transition-fast);
+    opacity: 0.7;
+    margin-bottom: var(--space-sm);
   }
 
-  .credits-link:hover {
-    color: var(--color-accent);
+  .footer-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+  }
+
+  .footer-socials {
+    padding-top: 2px;
+  }
+
+  .footer-link {
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+  }
+
+  .footer-link:hover {
+    text-decoration-line: underline;
+  }
+
+  .footer-copyright {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    opacity: 0.7;
   }
 
   @media (max-width: 640px) {
     .footer {
-      padding: var(--space-lg) var(--space-md);
+      padding: var(--space-xl) var(--space-md) var(--space-lg);
+    }
+
+    .footer-inner {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .footer-brand {
+      grid-column: 1 / -1;
     }
   }
 </style>

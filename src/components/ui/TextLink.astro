@@ -1,0 +1,40 @@
+---
+// The site's underlined text link. `external` opens it in a new tab.
+// Extra attributes and classes are passed through to the anchor.
+
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"a"> {
+  tone?: "default" | "secondary";
+  external?: boolean;
+}
+
+const { tone = "default", external = false, class: className, ...attrs } = Astro.props;
+const externalAttrs = external
+  ? { target: "_blank", rel: "noopener noreferrer" }
+  : {};
+
+// No whitespace around the element below: it is used inline in sentences,
+// and a line break here would show up as a space before the next character.
+---
+<a class:list={["text-link", `text-link-${tone}`, className]} {...externalAttrs} {...attrs}><slot /></a><style>
+  /* Underlined only while hovered or focused */
+  .text-link {
+    text-decoration: none;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+  }
+
+  .text-link-default {
+    color: var(--color-text);
+  }
+
+  .text-link-secondary {
+    color: var(--color-text-secondary);
+  }
+
+  .text-link:hover,
+  .text-link:focus-visible {
+    text-decoration-line: underline;
+  }
+</style>

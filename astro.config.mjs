@@ -7,4 +7,6 @@ import sitemap from '@astrojs/sitemap';
 export default defineConfig({
   site: 'https://apvl.dev',
   integrations: [mdx(), sitemap()],
+  // Needed to prefetch neighbouring projects from script (astro:prefetch)
+  prefetch: true,
 });
