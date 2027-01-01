@@ -1,5 +1,6 @@
 import { navigate } from "astro:transitions/client";
 import { prefetch } from "astro:prefetch";
+import { fetchProjectPage, showProjectPage } from "./project-pages";
 import { createSwipeGestures } from "./swipe-gestures";
 import { getRememberedRole, initStuffFilters } from "./stuff-filters";
 import { centreStuffRow } from "./stuff-loop";
@@ -15,7 +16,7 @@ import { centreStuffRow } from "./stuff-loop";
 // no copies of the covers. The strip's position simply keeps counting past
 // either end, and each cover is shifted by whole laps (--loop) to whichever
 // side it is nearer the centre on, so it is always the same element.
-// The strip moves first, then the page underneath is swapped.
+// The text underneath changes while the strip slides (see project-pages.ts).
 //
 // The motion is a spring stepped from script, not a CSS transition: swapping
 // pages re-inserts the persisted strip into the new document, which cancels
@@ -33,7 +34,7 @@ const CLOSE_DISTANCE = 40;
 const CLOSE_IDLE_MS = 200; // gap that ends a vertical scroll gesture
 
 const SPRING_STIFFNESS = 210;
-const SPRING_DAMPING = 28; // close to critical: settles fast, no wobble
+const SPRING_DAMPING = 2 * Math.sqrt(SPRING_STIFFNESS); // critical: no overshoot
 const DIM_OPACITY = 0.4; // covers away from the centre
 
 const PROJECT_PATH = /^\/stuff\/[^/]+\/?$/;
@@ -78,11 +79,14 @@ function setPosition(stage: HTMLElement, position: number) {
   });
 }
 
-/** Distance between two neighbouring covers, in px. */
+/** Distance between two neighbouring covers, in px. Not rounded: on phones it
+    is a fraction, and an error here multiplies by the cover's place in the
+    strip, which then jumps by that much when it comes to rest. */
 function getStep(stage: HTMLElement): number {
-  const [first, second] = getItems(stage);
-  if (!first || !second) return first?.offsetWidth ?? 0;
-  return second.offsetLeft - first.offsetLeft;
+  const [first] = getItems(stage);
+  if (!first?.parentElement) return 0;
+  const gap = parseFloat(getComputedStyle(first.parentElement).columnGap) || 0;
+  return first.getBoundingClientRect().width + gap;
 }
 
 /** Whether the strip wraps around. It needs enough covers that one changing
@@ -128,6 +132,8 @@ let velocity = 0; // px per second
 let frame = 0; // pending animation frame, 0 when at rest
 let lastTime = 0;
 let dragOffset = 0; // px added by a finger or the trackpad
+let dragBase = 0; // how far from rest the strip was when the drag took hold
+let dragTime = 0;
 let dragging = false;
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -199,6 +205,15 @@ function animate(stage: HTMLElement) {
   }
 
   if (frame) return;
+  // A flick's speed carries into the slide, but never so much that the strip
+  // runs past its target and has to come back
+  const distance = restX(stage) - x;
+  const limit = Math.sqrt(SPRING_STIFFNESS) * Math.abs(distance);
+  velocity =
+    Math.sign(velocity) === Math.sign(distance)
+      ? Math.max(-limit, Math.min(limit, velocity))
+      : 0;
+
   // Draw the starting position now. Otherwise the covers show their new
   // resting brightness for one frame before the motion starts.
   render(stage, x);
@@ -211,8 +226,17 @@ function anchor(stage: HTMLElement) {
   if (!frame && !dragging) x = restX(stage);
 }
 
-function setDrag(stage: HTMLElement, offset: number) {
+function setDrag(stage: HTMLElement, moved: number) {
   anchor(stage);
+
+  // Caught while still sliding: carry on from where it is, not from where it
+  // was heading
+  if (!dragging) {
+    dragBase = x - restX(stage);
+    dragTime = performance.now();
+    velocity = 0;
+  }
+  const offset = dragBase + moved;
 
   // Without a loop, dragging right at the first project, or left at the
   // last, resists
@@ -228,8 +252,15 @@ function setDrag(stage: HTMLElement, offset: number) {
   // Follow the gesture directly, no spring in between
   cancelAnimationFrame(frame);
   frame = 0;
+  const from = x;
   x = restX(stage) + dragOffset;
-  velocity = 0;
+
+  const now = performance.now();
+  if (now > dragTime) {
+    const speed = ((x - from) / (now - dragTime)) * 1000;
+    velocity = velocity * 0.4 + speed * 0.6;
+    dragTime = now;
+  }
   render(stage, x);
 }
 
@@ -273,9 +304,21 @@ function loadWanted() {
   window.clearTimeout(navigationTimeout);
   navigationTimeout = window.setTimeout(() => (navigating = false), 4000);
 
-  // Stepping through projects replaces the history entry, so Back returns to
-  // /stuff instead of replaying every project.
-  navigate(target.href, { history: "replace" });
+  const slug = wanted;
+  showProjectPage(target.href, () => wanted === slug && Boolean(getStage())).then(
+    (ok) => {
+      if (!ok) {
+        // Could not be fetched: let the router (and the browser) deal with it
+        if (getStage()) navigate(target.href, { history: "replace" });
+        return;
+      }
+      // Swiped on before the page was shown: load the one wanted now
+      if (getStage() && navigating) {
+        navigating = false;
+        loadWanted();
+      }
+    }
+  );
 }
 
 /** Slide the strip to a position and load that project's page. False if
@@ -354,11 +397,11 @@ function sync() {
 
   // Have the neighbours' pages, and the list, ready before they are asked for
   const looping = isLooping(stage);
-  for (const offset of [-1, 1]) {
+  for (const offset of [1, -1, 2, -2]) {
     const neighbour = looping
       ? items[mod(index + offset, items.length)]
       : items[index + offset];
-    if (neighbour) prefetch(neighbour.href);
+    if (neighbour) fetchProjectPage(neighbour.pathname, "low");
   }
   prefetch(getListUrl());
 }
@@ -489,6 +532,7 @@ function setupTouch() {
   let startX = 0;
   let startY = 0;
   let dragging = false;
+  let slop = 0; // px the finger moved before the strip took hold
   let suppressClick = false;
 
   const end = (event: PointerEvent, cancelled: boolean) => {
@@ -512,6 +556,9 @@ function setupTouch() {
     if (!isLooping(stage)) {
       target = Math.min(getItems(stage).length - 1, Math.max(0, target));
     }
+
+    // Held still before letting go: that is not a flick
+    if (performance.now() - dragTime > 80) velocity = 0;
 
     // The strip glides on from where the finger left it
     if (!cancelled) goTo(target);
@@ -552,10 +599,11 @@ function setupTouch() {
     if (!dragging) {
       if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return;
       dragging = true;
+      slop = dx;
       stage.setAttribute("data-dragging", "");
     }
 
-    setDrag(stage, dx);
+    setDrag(stage, dx - slop);
   });
 
   document.addEventListener("pointerup", (event) => end(event, false));
