@@ -1,29 +1,32 @@
 ---
 title: "Prokope"
-description: "watch-first strength logger for Apple Watch and iPhone that follows your program's progression rule"
+description: "strength logger for Apple Watch and iPhone, built for AI agents: your agent writes the program and reviews your progress"
 pubDate: 2026-10-22
 role: owner
 lastTouched: 2026-11-13
 demo: "https://prokope.apvl.dev"
-tech: ["swift", "swiftui", "watchos", "healthkit", "watchconnectivity"]
+tech: ["swift", "swiftui", "watchos", "healthkit", "agent skill"]
 cover: "./cover.webp"
 ---
 
-[Prokope](https://prokope.apvl.dev) is a strength logger for Apple Watch and iPhone. You plan on the phone and log on the watch, and it follows your program's progression rule so you don't have to remember last week's weights. The name is Greek, προκοπή: progress, moving forward.
+[Prokope](https://prokope.apvl.dev) is a strength logger for Apple Watch and iPhone, built to work with AI agents. Your agent writes your program, you log it on the watch, and the same agent reads your export and tells you where you stalled. The name is Greek, προκοπή: progress, moving forward.
 
-the watch opens on today's workout with every set already filled in. you turn the Crown to correct the weight or the reps, and the weight goes up when a set gets easy.
+the agent part is a skill you install once with `npx skills add https://prokope.apvl.dev -g`. it interviews you, writes the program as a plain JSON file, and you open that file in the app from Files, AirDrop or straight out of the chat. later you hand it your export and it reviews stalls, attendance, body weight and measurements, then changes the program.
+
+on the wrist it stays simple: the watch opens on today's workout with every set already filled in by your program's progression rule, so you don't have to remember last week's weights. you turn the Crown to correct the weight or the reps, and the weight goes up when a set gets easy.
 
 it is in a small TestFlight beta right now and needs iOS 26.
 
 ### Features
 
+- **Programs from your agent** - an agent skill that interviews you and writes the program, from scratch, from your notes or a PDF, or by changing the one you have
+- **Progress reviews** - give the agent your export and it reads stalls, attendance, body weight and measurements
 - **Logging on the wrist** - guided warm-up, prefilled sets, Crown input in 0.25 kg steps, rest timer, drop sets, swaps and a summary
 - **Timed sets and cardio** - 5 seconds to get set, and a timed set stops on its own when you come off
 - **The rule** - past 9 clean reps the next set goes one step heavier, under 5 on the first set it drops a step, and after 3 sessions at the same weight it tells you to add reps
 - **iPhone app** - today with a week strip, exercises on a tappable muscle map, history as a list or a calendar, monthly reports and a Live Activity
 - **Body tracking** - body weight from Apple Health and measurements placed on a body figure
-- **Program builder** - build or edit a program over a catalog of 179 exercises, or open a program file shared from Files, AirDrop or an AI chat
-- **Agent skill** - a skill that interviews you, writes the program, and later reviews your export for stalls, attendance and measurements
+- **Program builder** - or skip the agent and build a program by hand, over a catalog of 179 exercises
 
 ### Technical Details
 
